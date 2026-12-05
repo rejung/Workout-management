@@ -159,22 +159,22 @@ export function BodyLoadMap({ bodyLoad, muscleDisplayEvidence, idPrefix }: BodyL
   const effectiveIdPrefix = idPrefix ?? `body-load-${safeAutoId}`;
 
   const renderLegend = () => (
-    <div className="pt-2 border-t border-slate-800/60 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-[10px]">
-      <div className="flex items-center gap-1.5">
-        <span className="w-2.5 h-2.5 rounded-full bg-orange-500 shrink-0" />
-        <span className="text-slate-300 font-medium">최근 부하 (&lt;24h)</span>
+    <div className="pt-2 border-t border-slate-800/60 grid grid-cols-2 gap-x-3 gap-y-2 text-[10px] sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-3 sm:gap-y-1.5">
+      <div className="flex items-start sm:items-center gap-1.5 min-w-0 text-left">
+        <span className="w-2.5 h-2.5 rounded-full bg-orange-500 shrink-0 mt-0.5 sm:mt-0" />
+        <span className="text-slate-300 font-medium min-w-0 break-words leading-snug">최근 부하 (&lt;24h)</span>
       </div>
-      <div className="flex items-center gap-1.5">
-        <span className="w-2.5 h-2.5 rounded-full bg-yellow-400 shrink-0" />
-        <span className="text-slate-300 font-medium">잔여 부하 (24~72h)</span>
+      <div className="flex items-start sm:items-center gap-1.5 min-w-0 text-left">
+        <span className="w-2.5 h-2.5 rounded-full bg-yellow-400 shrink-0 mt-0.5 sm:mt-0" />
+        <span className="text-slate-300 font-medium min-w-0 break-words leading-snug">잔여 부하 (24~72h)</span>
       </div>
-      <div className="flex items-center gap-1.5">
-        <span className="w-2.5 h-2.5 rounded-full bg-teal-400 shrink-0" />
-        <span className="text-slate-300 font-medium">최근 부하 근거 없음</span>
+      <div className="flex items-start sm:items-center gap-1.5 min-w-0 text-left">
+        <span className="w-2.5 h-2.5 rounded-full bg-teal-400 shrink-0 mt-0.5 sm:mt-0" />
+        <span className="text-slate-300 font-medium min-w-0 break-words leading-snug">최근 부하 근거 없음</span>
       </div>
-      <div className="flex items-center gap-1.5">
-        <span className="w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0" />
-        <span className="text-slate-400 font-medium">판단 정보 부족</span>
+      <div className="flex items-start sm:items-center gap-1.5 min-w-0 text-left">
+        <span className="w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0 mt-0.5 sm:mt-0" />
+        <span className="text-slate-400 font-medium min-w-0 break-words leading-snug">판단 정보 부족</span>
       </div>
     </div>
   );
