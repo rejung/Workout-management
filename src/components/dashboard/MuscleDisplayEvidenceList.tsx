@@ -180,59 +180,62 @@ function MuscleRegionRow({
         </span>
       </button>
 
-      {isExpanded && (
-        <div
-          id={panelId}
-          role="region"
-          aria-labelledby={buttonId}
-          data-muscle-detail={region.regionId}
-          className={`min-w-0 bg-slate-950/60 border-t border-slate-800/60 space-y-2.5 ${
-            isSubItem ? 'pl-5 pr-3 py-2.5' : 'px-3 py-2.5'
-          }`}
-        >
-          {confirmedItems.length > 0 && (
-            <div data-evidence-section="confirmed" className="min-w-0 space-y-1">
-              <div className="text-[11px] font-semibold text-slate-300">확정 근거</div>
-              <ul className="min-w-0 divide-y divide-slate-800/50">
-                {confirmedItems.map((item, idx) => (
-                  <EvidenceEntryRow
-                    key={`${item.sourceLogId}-${item.sourceExerciseId}-${idx}`}
-                    item={item}
-                    variant="confirmed"
-                  />
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {uncertainItems.length > 0 && (
-            <div
-              data-evidence-section="uncertain"
-              className={`min-w-0 space-y-1 ${
-                confirmedItems.length > 0 ? 'pt-2 border-t border-slate-800/60' : ''
-              }`}
-            >
-              <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 min-w-0">
-                <span className="text-[11px] font-semibold text-amber-300">불확실 근거</span>
-                {region.uncertainty.note && (
-                  <span className="text-[11px] text-amber-200/80 break-words leading-snug">
-                    · {region.uncertainty.note}
-                  </span>
-                )}
+      <div
+        id={panelId}
+        role="region"
+        aria-labelledby={buttonId}
+        data-muscle-detail={region.regionId}
+        hidden={!isExpanded}
+        className={`min-w-0 bg-slate-950/60 border-t border-slate-800/60 space-y-2.5 ${
+          isSubItem ? 'pl-5 pr-3 py-2.5' : 'px-3 py-2.5'
+        }`}
+      >
+        {isExpanded && (
+          <>
+            {confirmedItems.length > 0 && (
+              <div data-evidence-section="confirmed" className="min-w-0 space-y-1">
+                <div className="text-[11px] font-semibold text-slate-300">확정 근거</div>
+                <ul className="min-w-0 divide-y divide-slate-800/50">
+                  {confirmedItems.map((item, idx) => (
+                    <EvidenceEntryRow
+                      key={`${item.sourceLogId}-${item.sourceExerciseId}-${idx}`}
+                      item={item}
+                      variant="confirmed"
+                    />
+                  ))}
+                </ul>
               </div>
-              <ul className="min-w-0 divide-y divide-slate-800/50">
-                {uncertainItems.map((item, idx) => (
-                  <EvidenceEntryRow
-                    key={`${item.sourceLogId}-${item.sourceExerciseId}-unc-${idx}`}
-                    item={item}
-                    variant="uncertain"
-                  />
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      )}
+            )}
+
+            {uncertainItems.length > 0 && (
+              <div
+                data-evidence-section="uncertain"
+                className={`min-w-0 space-y-1 ${
+                  confirmedItems.length > 0 ? 'pt-2 border-t border-slate-800/60' : ''
+                }`}
+              >
+                <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 min-w-0">
+                  <span className="text-[11px] font-semibold text-amber-300">불확실 근거</span>
+                  {region.uncertainty.note && (
+                    <span className="text-[11px] text-amber-200/80 break-words leading-snug">
+                      · {region.uncertainty.note}
+                    </span>
+                  )}
+                </div>
+                <ul className="min-w-0 divide-y divide-slate-800/50">
+                  {uncertainItems.map((item, idx) => (
+                    <EvidenceEntryRow
+                      key={`${item.sourceLogId}-${item.sourceExerciseId}-unc-${idx}`}
+                      item={item}
+                      variant="uncertain"
+                    />
+                  ))}
+                </ul>
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

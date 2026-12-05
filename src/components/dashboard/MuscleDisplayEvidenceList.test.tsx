@@ -107,6 +107,25 @@ export function runMuscleDisplayEvidenceListTests(): {
     'Default collapsed rows show muscle name and status only (exercise details hidden until expanded)'
   );
 
+  // Collapsed button's aria-controls target panel stays mounted in DOM with hidden attribute and no inner detail
+  const collapsedPecBtnPresent =
+    mixedCollapsedHtml.includes('id="ui-mixed-pectoralis-major-btn"') &&
+    mixedCollapsedHtml.includes('aria-expanded="false"') &&
+    mixedCollapsedHtml.includes('aria-controls="ui-mixed-pectoralis-major-panel"');
+  const collapsedPecPanelMatch = mixedCollapsedHtml.match(
+    /<div[^>]*id="ui-mixed-pectoralis-major-panel"[^>]*><\/div>/
+  );
+  const collapsedPecPanelTag = collapsedPecPanelMatch ? collapsedPecPanelMatch[0] : '';
+  assert(
+    collapsedPecBtnPresent &&
+      Boolean(collapsedPecPanelMatch) &&
+      collapsedPecPanelTag.includes('role="region"') &&
+      collapsedPecPanelTag.includes('aria-labelledby="ui-mixed-pectoralis-major-btn"') &&
+      collapsedPecPanelTag.includes('hidden=""') &&
+      !mixedCollapsedHtml.includes('data-evidence-section='),
+    'Collapsed button aria-controls target panel remains in DOM with hidden attribute and renders no detail content until expanded'
+  );
+
   // Shoulders group header has NO collapsed/aggregated status
   const shoulderHeaderMatch = mixedCollapsedHtml.match(
     /data-muscle-group-header="shoulders"[^>]*>([^<]+)<\/div>/
