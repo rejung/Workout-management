@@ -1278,6 +1278,203 @@ export function runMuscleDisplayEvidenceTestSuite(): {
     );
   }
 
+  // =========================================================================
+  // T14: Band Pull-Up (band-pull-up / 밴드 풀업 (Band Pull-Up)) maps lats (primary-target)
+  //      and biceps-elbow-flexors (synergist) while rejecting band-dips, pull-up, lat-pulldown, and conflicts
+  // =========================================================================
+  {
+    const defBandPullUp = DEFAULT_EXERCISES.find((e) => e.id === 'band-pull-up')!;
+    const defPullUp = DEFAULT_EXERCISES.find((e) => e.id === 'pull-up')!;
+    const defLatPulldown = DEFAULT_EXERCISES.find((e) => e.id === 'lat-pulldown')!;
+    const defBandDips = DEFAULT_EXERCISES.find((e) => e.id === 'band-dips')!;
+
+    const bandPullUpLog: WorkoutLog = {
+      id: 'log-band-pull-up-1',
+      date: '2026-08-19',
+      startTime: '18:00', // 18h ago -> immediate
+      routineName: '등 운동',
+      notes: '',
+      exercises: [
+        {
+          exerciseId: defBandPullUp.id, // 'band-pull-up'
+          exerciseName: defBandPullUp.name, // '밴드 풀업 (Band Pull-Up)'
+          category: defBandPullUp.category,
+          sets: [{ id: 'bpu1', weight: 0, reps: 10, isWarmup: false }],
+        },
+      ],
+    };
+
+    const bandPullUpOut = deriveMuscleDisplayEvidence(
+      extractMuscleDisplaySourceExercisesFromLog(bandPullUpLog),
+      fixedEvalContext
+    );
+
+    const lats = bandPullUpOut.regionMap['latissimus-dorsi'];
+    const biceps = bandPullUpOut.regionMap['biceps-elbow-flexors'];
+    const otherRegionsUntouched = bandPullUpOut.regions
+      .filter((r) => r.regionId !== 'latissimus-dorsi' && r.regionId !== 'biceps-elbow-flexors')
+      .every((r) => r.status === '판단 정보 부족' && r.evidence.length === 0);
+
+    const positiveOk =
+      bandPullUpOut.provenanceSummary.interpretableExerciseCount === 1 &&
+      bandPullUpOut.provenanceSummary.distinctInterpretableLogCount === 1 &&
+      bandPullUpOut.provenanceSummary.uninterpretedExerciseCount === 0 &&
+      lats.status === '최근 부하' &&
+      lats.evidence.length === 1 &&
+      lats.evidence[0].role === 'primary-target' &&
+      lats.evidence[0].sourceLogId === 'log-band-pull-up-1' &&
+      lats.evidence[0].sourceExerciseId === 'band-pull-up' &&
+      lats.evidence[0].sourceExerciseName === '밴드 풀업 (Band Pull-Up)' &&
+      lats.evidence[0].canonicalExerciseId === 'band_pull_up' &&
+      biceps.status === '최근 부하' &&
+      biceps.evidence.length === 1 &&
+      biceps.evidence[0].role === 'synergist' &&
+      biceps.evidence[0].sourceExerciseId === 'band-pull-up' &&
+      biceps.evidence[0].sourceExerciseName === '밴드 풀업 (Band Pull-Up)' &&
+      biceps.evidence[0].canonicalExerciseId === 'band_pull_up' &&
+      otherRegionsUntouched;
+
+    // Boundary & conflict rejection tests
+    const nonMatchingLogs: WorkoutLog[] = [
+      // 1. Band Dips -> unsupported
+      {
+        id: 'log-reject-band-dips',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '가슴',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defBandDips.id,
+            exerciseName: defBandDips.name,
+            category: defBandDips.category,
+            sets: [{ id: 'bd1', weight: 0, reps: 10, isWarmup: false }],
+          },
+        ],
+      },
+      // 2. Standard Pull-Up -> unsupported
+      {
+        id: 'log-reject-pull-up',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '등',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defPullUp.id,
+            exerciseName: defPullUp.name,
+            category: defPullUp.category,
+            sets: [{ id: 'pu1', weight: 0, reps: 8, isWarmup: false }],
+          },
+        ],
+      },
+      // 3. Lat Pulldown -> unsupported
+      {
+        id: 'log-reject-lat-pulldown',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '등',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defLatPulldown.id,
+            exerciseName: defLatPulldown.name,
+            category: defLatPulldown.category,
+            sets: [{ id: 'lp1', weight: 50, reps: 10, isWarmup: false }],
+          },
+        ],
+      },
+      // 4. ID/name conflict: band-dips ID with band-pull-up name -> id-name-conflict
+      {
+        id: 'log-reject-conflict-dips-id-pullup-name',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defBandDips.id,
+            exerciseName: defBandPullUp.name,
+            category: defBandPullUp.category,
+            sets: [{ id: 'c1', weight: 0, reps: 10, isWarmup: false }],
+          },
+        ],
+      },
+      // 5. ID/name conflict: band-pull-up ID with standard pull-up name -> id-name-conflict
+      {
+        id: 'log-reject-conflict-band-id-pullup-name',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defBandPullUp.id,
+            exerciseName: defPullUp.name,
+            category: defBandPullUp.category,
+            sets: [{ id: 'c2', weight: 0, reps: 10, isWarmup: false }],
+          },
+        ],
+      },
+      // 6. ID/name conflict: custom ID with band-pull-up name -> id-name-conflict
+      {
+        id: 'log-reject-conflict-custom-id-band-pullup-name',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: 'custom-pull-1',
+            exerciseName: defBandPullUp.name,
+            category: defBandPullUp.category,
+            sets: [{ id: 'c3', weight: 0, reps: 10, isWarmup: false }],
+          },
+        ],
+      },
+      // 7. ID/name conflict: band-pull-up ID with unverified modifier -> id-name-conflict
+      {
+        id: 'log-reject-conflict-band-pullup-modifier',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defBandPullUp.id,
+            exerciseName: '밴드 풀업 (템포)',
+            category: defBandPullUp.category,
+            sets: [{ id: 'c4', weight: 0, reps: 10, isWarmup: false }],
+          },
+        ],
+      },
+    ];
+
+    const rejectOut = deriveMuscleDisplayEvidence(
+      extractMuscleDisplaySourceExercisesFromLogs(nonMatchingLogs),
+      fixedEvalContext
+    );
+    const byLog = new Map(rejectOut.uninterpretedExercises.map((u) => [u.sourceLogId, u.category]));
+
+    const rejectionsOk =
+      rejectOut.provenanceSummary.interpretableExerciseCount === 0 &&
+      rejectOut.provenanceSummary.uninterpretedExerciseCount === 7 &&
+      rejectOut.regions.every((r) => r.status === '판단 정보 부족' && r.evidence.length === 0) &&
+      byLog.get('log-reject-band-dips') === 'unsupported' &&
+      byLog.get('log-reject-pull-up') === 'unsupported' &&
+      byLog.get('log-reject-lat-pulldown') === 'unsupported' &&
+      byLog.get('log-reject-conflict-dips-id-pullup-name') === 'id-name-conflict' &&
+      byLog.get('log-reject-conflict-band-id-pullup-name') === 'id-name-conflict' &&
+      byLog.get('log-reject-conflict-custom-id-band-pullup-name') === 'id-name-conflict' &&
+      byLog.get('log-reject-conflict-band-pullup-modifier') === 'id-name-conflict';
+
+    assert(
+      'T14: Band Pull-Up links lats (primary-target) & biceps-elbow-flexors (synergist) with interpretableCount=1 and original ID preserved; band-dips, pull-up, lat-pulldown, and ID/name conflicts are rejected',
+      positiveOk && rejectionsOk,
+      `lats=${lats.status}(${lats.evidence[0]?.role}), biceps=${biceps.status}(${biceps.evidence[0]?.role}), interpretable=${bandPullUpOut.provenanceSummary.interpretableExerciseCount}, rejected=${rejectOut.provenanceSummary.uninterpretedExerciseCount}`
+    );
+  }
+
   const allPassed = results.every((r) => r.passed);
   return { allPassed, results };
 }

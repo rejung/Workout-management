@@ -366,6 +366,44 @@ export const CANONICAL_EXERCISE_MUSCULOSKELETAL_PROFILES: Readonly<
     interpretationNotes:
       '하지 추진과 착지 완충에서 종아리(비복근/가자미근)의 핵심 관여를 명시적으로 포함함. 근력 운동 성격이 아니며 심폐/충격 스트레스 맥락에서 하지 근육군이 동원됨.',
   }),
+
+  // -----------------------------------------------------------------------
+  // Band Pull-Up (밴드 풀업)
+  // -----------------------------------------------------------------------
+  band_pull_up: Object.freeze({
+    exerciseId: 'band_pull_up',
+    canonicalName: '밴드 풀업',
+    movementPlane: '수직 당기기 (Vertical Pulling)',
+    muscleInvolvements: Object.freeze([
+      Object.freeze({
+        regionId: 'latissimus-dorsi',
+        role: 'primary-target',
+        functionalRoleDescription: '상완골 내전 및 신전을 주도하는 수직 당기기 광배근 주동',
+      }),
+      Object.freeze({
+        regionId: 'biceps-elbow-flexors',
+        role: 'synergist',
+        functionalRoleDescription: '주관절 굴곡을 보조하는 팔꿈치 굽힘 협력',
+      }),
+    ]),
+    torsoSupportDemand: Object.freeze({
+      demandLevel: 'moderate-dynamic-stabilization',
+      description:
+        '철봉에 매달린 수직 당기기 동작 중 몸통 흔들림을 억제하기 위한 동적 코어 안정화가 수반되며, 밴드 탄성이 하강 구간의 체중 부담을 보조함.',
+      erectorSpinaeContext:
+        '매달린 자세에서 척추 축성 압축 하중은 작용하지 않으며, 척추기립근과 체간은 과도한 요추 신전을 방지하는 동적 자세 제어 맥락으로 구별됨.',
+    }),
+    externalSupportOrVariation: Object.freeze({
+      supportType: 'unknown',
+      isChestSupported: false,
+      isReferenceBaselineProfile: true,
+      isVariationExplicitlyVerified: true,
+      variationDistinctionNotes:
+        '기본 운동 사전의 밴드 풀업(band-pull-up) 전용 프로필. 일반 풀업, 랫 풀 다운, 밴드 딥스와 별도 구분되며 임의로 통합하지 않음.',
+    }),
+    interpretationNotes:
+      '기본 운동 사전의 밴드 풀업 전용 근육 관여 프로필로, 광배근(주된 대상)과 이두·팔꿈치 굽힘(협력)만 연결함. 추천 후보·준비도·가중치 계산에 사용되지 않음.',
+  }),
 });
 
 // =========================================================================
@@ -555,6 +593,13 @@ const ALIAS_TO_CANONICAL_ID: Readonly<Record<string, string>> = Object.freeze({
   달리기: 'running',
   조깅: 'running',
   트레드밀: 'running',
+
+  // Band Pull-Up (strictly scoped to band pull-up only)
+  band_pull_up: 'band_pull_up',
+  band_pullup: 'band_pull_up',
+  bandpullup: 'band_pull_up',
+  밴드_풀업: 'band_pull_up',
+  밴드풀업: 'band_pull_up',
 });
 
 // =========================================================================
@@ -660,6 +705,6 @@ export function getExerciseMusculoskeletalProfile(
   return Object.freeze({
     status: 'unsupported',
     queriedKey: rawKey,
-    reason: `운동 '${rawKey}'은(는) 1단계 관계표 대상 6대 기본 종목(벤치프레스, OHP, 스쿼트, 데드리프트, 바벨 로우, 러닝)에 포함되지 않은 미지원 운동입니다. 부담 제로(부하 없음)로 해석할 수 없습니다.`,
+    reason: `운동 '${rawKey}'은(는) 근골격계 관계표 지원 대상 종목(벤치프레스, OHP, 스쿼트, 데드리프트, 바벨 로우, 러닝, 밴드 풀업)에 포함되지 않은 미지원 운동입니다. 부담 제로(부하 없음)로 해석할 수 없습니다.`,
   });
 }

@@ -443,6 +443,41 @@ export function runMusculoskeletalTestSuite(): {
     'tempo, pause, deficit, custom_modifier safely quarantined as unsupported'
   );
 
+  // 3.8 Band Pull-Up dedicated profile and strict non-expansion boundary
+  const bandPullUpById = getExerciseMusculoskeletalProfile('band-pull-up');
+  const bandPullUpBilingual = getExerciseMusculoskeletalProfile('밴드 풀업 (Band Pull-Up)');
+  const pullUpUnsupported = getExerciseMusculoskeletalProfile('pull-up');
+  const pullUpNameUnsupported = getExerciseMusculoskeletalProfile('풀업 (Pull-Up)');
+  const latPulldownUnsupported = getExerciseMusculoskeletalProfile('lat-pulldown');
+  const bandDipsIdUnsupported = getExerciseMusculoskeletalProfile('band-dips');
+  const bandDipsNameUnsupported = getExerciseMusculoskeletalProfile('밴드 딥스 (Band Dips)');
+
+  const bandPullUpProfileOk =
+    bandPullUpById.status === 'supported' &&
+    bandPullUpBilingual.status === 'supported' &&
+    bandPullUpById.profile.exerciseId === 'band_pull_up' &&
+    bandPullUpBilingual.profile.exerciseId === 'band_pull_up' &&
+    bandPullUpById.profile.muscleInvolvements.length === 2 &&
+    bandPullUpById.profile.muscleInvolvements.some(
+      (m) => m.regionId === 'latissimus-dorsi' && m.role === 'primary-target'
+    ) &&
+    bandPullUpById.profile.muscleInvolvements.some(
+      (m) => m.regionId === 'biceps-elbow-flexors' && m.role === 'synergist'
+    );
+
+  const nonExpandedAllUnsupported =
+    pullUpUnsupported.status === 'unsupported' &&
+    pullUpNameUnsupported.status === 'unsupported' &&
+    latPulldownUnsupported.status === 'unsupported' &&
+    bandDipsIdUnsupported.status === 'unsupported' &&
+    bandDipsNameUnsupported.status === 'unsupported';
+
+  assert(
+    'LOOKUP-08: Band Pull-Up maps strictly to latissimus-dorsi (primary-target) and biceps-elbow-flexors (synergist) without expanding to pull-up, lat-pulldown, or band-dips',
+    bandPullUpProfileOk && nonExpandedAllUnsupported,
+    `bandPullUp=${bandPullUpById.status}/${bandPullUpBilingual.status}, pullUp=${pullUpUnsupported.status}, latPulldown=${latPulldownUnsupported.status}, bandDips=${bandDipsIdUnsupported.status}`
+  );
+
   const allPassed = results.every((r) => r.passed);
   return { allPassed, results };
 }

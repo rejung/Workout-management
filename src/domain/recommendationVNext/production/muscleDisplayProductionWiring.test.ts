@@ -462,6 +462,66 @@ export function runMuscleDisplayProductionWiringTestSuite(): {
     );
   }
 
+  // =========================================================================
+  // W08: Band Pull-Up log flows through evaluateVNextProduction into muscleDisplayEvidence
+  //      with lats (primary-target) + biceps-elbow-flexors (synergist) and zero recommendation drift
+  // =========================================================================
+  {
+    const defBandPullUp = DEFAULT_EXERCISES.find((e) => e.id === 'band-pull-up')!;
+    const bandPullUpLog: WorkoutLog = {
+      id: 'log-prod-band-pull-up',
+      date: '2026-08-19',
+      startTime: '18:00', // 18h ago -> immediate
+      routineName: '등 운동',
+      notes: '',
+      exercises: [
+        {
+          exerciseId: defBandPullUp.id,
+          exerciseName: defBandPullUp.name,
+          category: defBandPullUp.category,
+          sets: [{ id: 'bpu1', weight: 0, reps: 10, isWarmup: false }],
+        },
+      ],
+    };
+
+    const rawBefore = JSON.stringify(bandPullUpLog);
+    const prod = evaluateVNextProduction([bandPullUpLog], evalOptions);
+    const muscle = prod.presentation.muscleDisplayEvidence;
+
+    const baselinePoint: HistoricalEvaluationPoint = Object.freeze({
+      pointId: `prod-eval-${evalOptions.evaluationInstant}`,
+      kind: 'pre-session',
+      evaluationInstant: evalOptions.evaluationInstant,
+      evaluationCalendarDate: evalOptions.calendarDate,
+      evaluationLocalTime: '12:00:00',
+      evaluationTimezone: evalOptions.timezone,
+      hasChronologyUncertainty: false,
+    });
+    const baselineReplay = evaluateSingleHistoricalPoint([bandPullUpLog], baselinePoint);
+    const baselineBodyLoad = mapBodyLoadFromReplayResult(baselineReplay);
+
+    const ok =
+      JSON.stringify(bandPullUpLog) === rawBefore &&
+      muscle !== undefined &&
+      muscle.provenanceSummary.interpretableExerciseCount === 1 &&
+      muscle.provenanceSummary.uninterpretedExerciseCount === 0 &&
+      muscle.regionMap['latissimus-dorsi'].status === '최근 부하' &&
+      muscle.regionMap['latissimus-dorsi'].evidence[0]?.role === 'primary-target' &&
+      muscle.regionMap['latissimus-dorsi'].evidence[0]?.sourceExerciseId === 'band-pull-up' &&
+      muscle.regionMap['biceps-elbow-flexors'].status === '최근 부하' &&
+      muscle.regionMap['biceps-elbow-flexors'].evidence[0]?.role === 'synergist' &&
+      muscle.regionMap['biceps-elbow-flexors'].evidence[0]?.sourceExerciseId === 'band-pull-up' &&
+      muscle.regionMap['upper-back-scapular'].status === '판단 정보 부족' &&
+      JSON.stringify(prod.decision) === JSON.stringify(baselineReplay.todayDecision) &&
+      JSON.stringify(prod.presentation.bodyLoad) === JSON.stringify(baselineBodyLoad);
+
+    assert(
+      'W08: evaluateVNextProduction maps Band Pull-Up in muscleDisplayEvidence without mutating source logs or altering recommendations/bodyLoad',
+      ok,
+      `lats=${muscle?.regionMap['latissimus-dorsi'].status}, biceps=${muscle?.regionMap['biceps-elbow-flexors'].status}, interpretable=${muscle?.provenanceSummary.interpretableExerciseCount}, mainLift=${prod.presentation.mainLift}`
+    );
+  }
+
   const allPassed = results.every((r) => r.passed);
   return { allPassed, results };
 }
