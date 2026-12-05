@@ -932,10 +932,12 @@ export function runBodyLoadMapTests(): { passed: boolean; details: string[] } {
       !normalMuscleCardHtml.includes('data-body-map-mode="dimensions"') &&
       !normalMuscleCardHtml.includes('data-dimension=') &&
       normalMuscleCardHtml.includes('근육별 기록 근거') &&
-      normalMuscleCardHtml.includes('data-muscle-group="shoulders"') &&
+      normalMuscleCardHtml.includes('-muscle-toggle-btn"') &&
+      normalMuscleCardHtml.includes('-muscle-list-panel"') &&
+      normalMuscleCardHtml.includes('hidden=""') &&
       normalMuscleCardHtml.includes('aria-expanded="true"') &&
       collapsedMuscleCardHtml.includes('aria-expanded="false"'),
-    'RecommendedWorkoutCard shows 13-muscle diagram without duplicating 7-dim diagram, while preserving text list and accordion expand/collapse'
+    'RecommendedWorkoutCard shows 13-muscle diagram without duplicating 7-dim diagram, while preserving default-collapsed muscle list toggle and outer accordion expand/collapse'
   );
 
   // 9g. Presentation-only purity & no SVG pointer/tooltip interactions in BodyLoadMap.tsx

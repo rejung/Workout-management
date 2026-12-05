@@ -80,9 +80,66 @@ export function runMuscleDisplayEvidenceListTests(): {
   const mixedProd = evaluateVNextProduction([mixedLog], evalOptions);
   const mixedMuscle = mixedProd.presentation.muscleDisplayEvidence!;
 
-  // Default collapsed rows: muscle name + status only (no exercise detail before expanding)
+  // 1a. Default collapsed outer list: heading button + chevron only, panel stays in DOM with hidden
+  const mixedDefaultHtml = renderToStaticMarkup(
+    <MuscleDisplayEvidenceList muscleDisplayEvidence={mixedMuscle} idPrefix="ui-mixed-default" />
+  );
+  const defaultOuterPanelMatch = mixedDefaultHtml.match(
+    /<div[^>]*id="ui-mixed-default-list-panel"[^>]*><\/div>/
+  );
+  const defaultOuterPanelTag = defaultOuterPanelMatch ? defaultOuterPanelMatch[0] : '';
+  const defaultButtonCount = (mixedDefaultHtml.match(/<button\b/g) ?? []).length;
+
+  assert(
+    mixedDefaultHtml.includes('id="ui-mixed-default-toggle-btn"') &&
+      mixedDefaultHtml.includes('type="button"') &&
+      mixedDefaultHtml.includes('aria-expanded="false"') &&
+      mixedDefaultHtml.includes('aria-controls="ui-mixed-default-list-panel"') &&
+      mixedDefaultHtml.includes('근육별 기록 근거') &&
+      defaultButtonCount === 1 &&
+      Boolean(defaultOuterPanelMatch) &&
+      defaultOuterPanelTag.includes('role="region"') &&
+      defaultOuterPanelTag.includes('aria-labelledby="ui-mixed-default-toggle-btn"') &&
+      defaultOuterPanelTag.includes('hidden=""') &&
+      !mixedDefaultHtml.includes('data-muscle-group=') &&
+      !mixedDefaultHtml.includes('data-muscle-region=') &&
+      !mixedDefaultHtml.includes('data-testid="muscle-evidence-scope-notice"'),
+    'Default state is collapsed: shows only heading toggle button, keeps panel ID mounted with hidden, and renders no inner group/row buttons or scope notice'
+  );
+
+  // Outer list state is separated from individual row detail state
+  const closedOuterWithRowPrefHtml = renderToStaticMarkup(
+    <MuscleDisplayEvidenceList
+      muscleDisplayEvidence={mixedMuscle}
+      idPrefix="ui-mixed-sep"
+      defaultExpanded={false}
+      defaultExpandedRegionIds={['pectoralis-major']}
+    />
+  );
+  assert(
+    closedOuterWithRowPrefHtml.includes('id="ui-mixed-sep-toggle-btn"') &&
+      closedOuterWithRowPrefHtml.includes('aria-expanded="false"') &&
+      closedOuterWithRowPrefHtml.includes('id="ui-mixed-sep-list-panel"') &&
+      closedOuterWithRowPrefHtml.includes('hidden=""') &&
+      !closedOuterWithRowPrefHtml.includes('data-muscle-detail='),
+    'Outer list collapsed state remains independent even when individual row detail IDs are preset'
+  );
+
+  // 1b. Expanded outer list with collapsed rows: muscle name + status only (no exercise detail before expanding row)
   const mixedCollapsedHtml = renderToStaticMarkup(
-    <MuscleDisplayEvidenceList muscleDisplayEvidence={mixedMuscle} idPrefix="ui-mixed" />
+    <MuscleDisplayEvidenceList
+      muscleDisplayEvidence={mixedMuscle}
+      idPrefix="ui-mixed"
+      defaultExpanded={true}
+    />
+  );
+
+  assert(
+    mixedCollapsedHtml.includes('id="ui-mixed-toggle-btn"') &&
+      mixedCollapsedHtml.includes('aria-expanded="true"') &&
+      mixedCollapsedHtml.includes('aria-controls="ui-mixed-list-panel"') &&
+      mixedCollapsedHtml.includes('data-testid="muscle-evidence-scope-notice"'),
+    'Expanded outer list sets aria-expanded="true" and reveals scope notice and muscle list'
   );
 
   for (const groupId of CANONICAL_MUSCLE_DISPLAY_GROUPS) {
@@ -140,6 +197,7 @@ export function runMuscleDisplayEvidenceListTests(): {
     <MuscleDisplayEvidenceList
       muscleDisplayEvidence={mixedMuscle}
       idPrefix="ui-mixed-open"
+      defaultExpanded={true}
       defaultExpandedRegionIds={[
         'pectoralis-major',
         'calves',
@@ -211,6 +269,7 @@ export function runMuscleDisplayEvidenceListTests(): {
     <MuscleDisplayEvidenceList
       muscleDisplayEvidence={dlMuscle}
       idPrefix="ui-dl"
+      defaultExpanded={true}
       defaultExpandedRegionIds={['erector-spinae']}
     />
   );
@@ -247,6 +306,7 @@ export function runMuscleDisplayEvidenceListTests(): {
     <MuscleDisplayEvidenceList
       muscleDisplayEvidence={coexistMuscle}
       idPrefix="ui-coexist"
+      defaultExpanded={true}
       defaultExpandedRegionIds={['pectoralis-major']}
     />
   );
@@ -295,7 +355,11 @@ export function runMuscleDisplayEvidenceListTests(): {
   );
 
   const scopedHtml = renderToStaticMarkup(
-    <MuscleDisplayEvidenceList muscleDisplayEvidence={scopedMuscle} idPrefix="ui-scoped" />
+    <MuscleDisplayEvidenceList
+      muscleDisplayEvidence={scopedMuscle}
+      idPrefix="ui-scoped"
+      defaultExpanded={true}
+    />
   );
   assert(
     scopedHtml.includes('최근 부하 근거 없음') &&
@@ -311,7 +375,10 @@ export function runMuscleDisplayEvidenceListTests(): {
   // =========================================================================
   // 4. RecommendedWorkoutCard: missing field vs empty valid result vs normal result
   // =========================================================================
-  // 4a. Missing muscleDisplayEvidence -> new section hidden, existing card preserved
+  // 4a. Missing muscleDisplayEvidence -> heading & list completely hidden, existing card preserved
+  const missingStandaloneHtml = renderToStaticMarkup(
+    <MuscleDisplayEvidenceList muscleDisplayEvidence={undefined} idPrefix="ui-missing" defaultExpanded={true} />
+  );
   const missingRec: RecommendationResult = {
     ...mixedProd.presentation,
     muscleDisplayEvidence: undefined,
@@ -320,36 +387,39 @@ export function runMuscleDisplayEvidenceListTests(): {
     <RecommendedWorkoutCard nextRecommendation={missingRec} defaultExpanded={true} />
   );
   assert(
-    !missingCardHtml.includes('근육별 기록 근거') &&
+    missingStandaloneHtml === '' &&
+      !missingCardHtml.includes('근육별 기록 근거') &&
       missingCardHtml.includes('신체 부하 추정 맵') &&
       missingCardHtml.includes('수행 가능한 훈련') &&
       missingCardHtml.includes('최근 부하 (&lt;24h)'),
-    'When muscleDisplayEvidence is missing, new list is hidden while existing 7-dim BodyLoadMap, legend, and candidates stay intact'
+    'When muscleDisplayEvidence is missing, heading and list are both hidden while existing 7-dim BodyLoadMap, legend, and candidates stay intact'
   );
 
-  // 4b. Valid empty result -> shows '판단 정보 부족' for all regions with ZERO expandable detail buttons
+  // 4b. Valid empty result -> default collapsed shows only outer toggle; opened shows '판단 정보 부족' with ZERO inner row buttons
   const emptyProd = evaluateVNextProduction([], evalOptions);
-  const emptyListHtml = renderToStaticMarkup(
+  const emptyListOpenHtml = renderToStaticMarkup(
     <MuscleDisplayEvidenceList
       muscleDisplayEvidence={emptyProd.presentation.muscleDisplayEvidence}
       idPrefix="ui-empty"
+      defaultExpanded={true}
       defaultExpandedRegionIds={['pectoralis-major']}
     />
   );
+  const emptyListOpenButtons = (emptyListOpenHtml.match(/<button\b/g) ?? []).length;
   const emptyCardHtml = renderToStaticMarkup(
     <RecommendedWorkoutCard nextRecommendation={emptyProd.presentation} defaultExpanded={true} />
   );
   assert(
-    emptyListHtml.includes('판단 정보 부족') &&
-      !emptyListHtml.includes('<button') &&
-      !emptyListHtml.includes('data-muscle-detail=') &&
+    emptyListOpenHtml.includes('판단 정보 부족') &&
+      emptyListOpenButtons === 1 &&
+      !emptyListOpenHtml.includes('data-muscle-detail=') &&
       emptyCardHtml.includes('근육별 기록 근거') &&
       emptyCardHtml.includes('신체 부하 추정 맵') &&
       emptyCardHtml.includes('수행 가능한 훈련'),
-    'Valid empty result displays "판단 정보 부족" with zero expand buttons and preserves existing card sections'
+    'Valid empty result displays "판단 정보 부족" when opened with only the outer toggle button (zero row expand buttons) and preserves existing card sections'
   );
 
-  // 4c. Normal result inside RecommendedWorkoutCard preserves BodyLoadMap, legend, candidates, and muscle list
+  // 4c. Normal result inside RecommendedWorkoutCard preserves BodyLoadMap, legend, candidates, and default-collapsed muscle list toggle
   const normalCardHtml = renderToStaticMarkup(
     <RecommendedWorkoutCard nextRecommendation={mixedProd.presentation} defaultExpanded={true} />
   );
@@ -358,8 +428,10 @@ export function runMuscleDisplayEvidenceListTests(): {
       normalCardHtml.includes('최근 부하 (&lt;24h)') &&
       normalCardHtml.includes('수행 가능한 훈련') &&
       normalCardHtml.includes('근육별 기록 근거') &&
-      normalCardHtml.includes('data-muscle-group="shoulders"'),
-    'Normal result renders muscle list inside existing accordion alongside preserved 7-dim map, legend, and candidates'
+      normalCardHtml.includes('-muscle-toggle-btn"') &&
+      normalCardHtml.includes('-muscle-list-panel"') &&
+      !normalCardHtml.includes('data-muscle-group="shoulders"'),
+    'Normal result renders default-collapsed muscle list toggle inside existing accordion alongside 13-muscle map, legend, and candidates'
   );
 
   // =========================================================================
@@ -406,6 +478,7 @@ export function runMuscleDisplayEvidenceListTests(): {
     <MuscleDisplayEvidenceList
       muscleDisplayEvidence={patchedLongMuscle}
       idPrefix="ui-long"
+      defaultExpanded={true}
       defaultExpandedRegionIds={['pectoralis-major']}
     />
   );

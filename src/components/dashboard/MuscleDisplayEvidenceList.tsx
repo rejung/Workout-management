@@ -19,6 +19,8 @@ import { getStatusColor } from './BodyLoadMap';
 export interface MuscleDisplayEvidenceListProps {
   readonly muscleDisplayEvidence?: MuscleDisplayEvidenceResult;
   readonly idPrefix?: string;
+  /** Optional initial expanded state for the outer muscle list (defaults to false / collapsed) */
+  readonly defaultExpanded?: boolean;
   /** Optional initial expanded region IDs (only applies to regions that have non-empty evidence) */
   readonly defaultExpandedRegionIds?: readonly MuscleRegionId[];
 }
@@ -248,12 +250,14 @@ function MuscleRegionRow({
 export function MuscleDisplayEvidenceList({
   muscleDisplayEvidence,
   idPrefix,
+  defaultExpanded = false,
   defaultExpandedRegionIds,
 }: MuscleDisplayEvidenceListProps) {
   const autoId = useId();
   const safeAutoId = autoId.replace(/[^a-zA-Z0-9_-]/g, '');
   const effectiveIdPrefix = idPrefix ?? `muscle-evidence-${safeAutoId}`;
 
+  const [isListExpanded, setIsListExpanded] = useState<boolean>(defaultExpanded);
   const [expandedRegions, setExpandedRegions] = useState<ReadonlySet<MuscleRegionId>>(
     () => new Set(defaultExpandedRegionIds ?? [])
   );
@@ -265,6 +269,10 @@ export function MuscleDisplayEvidenceList({
   ) {
     return null;
   }
+
+  const headingId = `${effectiveIdPrefix}-heading`;
+  const toggleButtonId = `${effectiveIdPrefix}-toggle-btn`;
+  const listPanelId = `${effectiveIdPrefix}-list-panel`;
 
   const handleToggleRegion = (regionId: MuscleRegionId) => {
     setExpandedRegions((prev) => {
@@ -281,68 +289,92 @@ export function MuscleDisplayEvidenceList({
   return (
     <section
       data-testid="muscle-display-evidence-list"
-      aria-labelledby={`${effectiveIdPrefix}-heading`}
+      aria-labelledby={headingId}
       className="min-w-0 space-y-2"
     >
-      <div className="min-w-0 space-y-1">
-        <h4
-          id={`${effectiveIdPrefix}-heading`}
-          className="text-xs font-bold text-slate-300 tracking-tight"
+      <h4 id={headingId} className="min-w-0">
+        <button
+          id={toggleButtonId}
+          type="button"
+          aria-expanded={isListExpanded}
+          aria-controls={listPanelId}
+          onClick={() => setIsListExpanded((prev) => !prev)}
+          className="w-full min-h-[40px] flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-900/50 hover:bg-slate-900/80 border border-slate-800/70 text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
         >
-          근육별 기록 근거
-        </h4>
-        {muscleDisplayEvidence.interpretationScopeNotice && (
-          <p
-            data-testid="muscle-evidence-scope-notice"
-            className="text-[11px] text-slate-400 leading-relaxed break-words"
-          >
-            {muscleDisplayEvidence.interpretationScopeNotice}
-          </p>
-        )}
-      </div>
+          <span className="min-w-0 text-xs font-bold text-slate-300 tracking-tight break-words">
+            근육별 기록 근거
+          </span>
+          {isListExpanded ? (
+            <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+          )}
+        </button>
+      </h4>
 
-      <div className="min-w-0 rounded-lg border border-slate-800/70 bg-slate-900/40 divide-y divide-slate-800/60 overflow-hidden">
-        {muscleDisplayEvidence.displayGroups.map((group) => {
-          const isMultiRegionGroup = group.regions.length > 1;
-
-          if (!isMultiRegionGroup) {
-            const onlyRegion = group.regions[0];
-            if (!onlyRegion) return null;
-            return (
-              <div key={group.groupId} data-muscle-group={group.groupId} className="min-w-0">
-                <MuscleRegionRow
-                  region={onlyRegion}
-                  isExpanded={expandedRegions.has(onlyRegion.regionId)}
-                  onToggle={handleToggleRegion}
-                  idPrefix={effectiveIdPrefix}
-                />
-              </div>
-            );
-          }
-
-          return (
-            <div key={group.groupId} data-muscle-group={group.groupId} className="min-w-0">
-              <div
-                data-muscle-group-header={group.groupId}
-                className="px-3 pt-2.5 pb-1 text-[11px] font-semibold text-slate-400 break-words"
+      <div
+        id={listPanelId}
+        role="region"
+        aria-labelledby={toggleButtonId}
+        hidden={!isListExpanded}
+        className="min-w-0 space-y-2"
+      >
+        {isListExpanded && (
+          <>
+            {muscleDisplayEvidence.interpretationScopeNotice && (
+              <p
+                data-testid="muscle-evidence-scope-notice"
+                className="text-[11px] text-slate-400 leading-relaxed break-words"
               >
-                {group.koreanName}
-              </div>
-              <div className="min-w-0 divide-y divide-slate-800/40">
-                {group.regions.map((region) => (
-                  <MuscleRegionRow
-                    key={region.regionId}
-                    region={region}
-                    isExpanded={expandedRegions.has(region.regionId)}
-                    onToggle={handleToggleRegion}
-                    idPrefix={effectiveIdPrefix}
-                    isSubItem
-                  />
-                ))}
-              </div>
+                {muscleDisplayEvidence.interpretationScopeNotice}
+              </p>
+            )}
+
+            <div className="min-w-0 rounded-lg border border-slate-800/70 bg-slate-900/40 divide-y divide-slate-800/60 overflow-hidden">
+              {muscleDisplayEvidence.displayGroups.map((group) => {
+                const isMultiRegionGroup = group.regions.length > 1;
+
+                if (!isMultiRegionGroup) {
+                  const onlyRegion = group.regions[0];
+                  if (!onlyRegion) return null;
+                  return (
+                    <div key={group.groupId} data-muscle-group={group.groupId} className="min-w-0">
+                      <MuscleRegionRow
+                        region={onlyRegion}
+                        isExpanded={expandedRegions.has(onlyRegion.regionId)}
+                        onToggle={handleToggleRegion}
+                        idPrefix={effectiveIdPrefix}
+                      />
+                    </div>
+                  );
+                }
+
+                return (
+                  <div key={group.groupId} data-muscle-group={group.groupId} className="min-w-0">
+                    <div
+                      data-muscle-group-header={group.groupId}
+                      className="px-3 pt-2.5 pb-1 text-[11px] font-semibold text-slate-400 break-words"
+                    >
+                      {group.koreanName}
+                    </div>
+                    <div className="min-w-0 divide-y divide-slate-800/40">
+                      {group.regions.map((region) => (
+                        <MuscleRegionRow
+                          key={region.regionId}
+                          region={region}
+                          isExpanded={expandedRegions.has(region.regionId)}
+                          onToggle={handleToggleRegion}
+                          idPrefix={effectiveIdPrefix}
+                          isSubItem
+                        />
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          );
-        })}
+          </>
+        )}
       </div>
     </section>
   );
