@@ -403,6 +403,65 @@ export function runMuscleDisplayProductionWiringTestSuite(): {
     );
   }
 
+  // =========================================================================
+  // W07: Legacy imported '러닝' log flows through evaluateVNextProduction into muscleDisplayEvidence
+  //      with zero drift in recommendation rankings, bodyLoad, or original WorkoutLog IDs
+  // =========================================================================
+  {
+    const legacyRunLog: WorkoutLog = {
+      id: 'log-prod-legacy-run',
+      date: '2026-08-19',
+      startTime: '18:00', // 18h ago -> immediate
+      routineName: '러닝',
+      notes: '',
+      exercises: [
+        {
+          exerciseId: 'v1-custom----77',
+          exerciseName: '러닝',
+          category: 'Cardio',
+          sets: [{ id: 'lr1', weight: 0, reps: 0, distanceKm: 5, timeSeconds: 1500 }],
+        },
+      ],
+    };
+
+    const rawBefore = JSON.stringify(legacyRunLog);
+    const prod = evaluateVNextProduction([legacyRunLog], evalOptions);
+    const muscle = prod.presentation.muscleDisplayEvidence;
+
+    const baselinePoint: HistoricalEvaluationPoint = Object.freeze({
+      pointId: `prod-eval-${evalOptions.evaluationInstant}`,
+      kind: 'pre-session',
+      evaluationInstant: evalOptions.evaluationInstant,
+      evaluationCalendarDate: evalOptions.calendarDate,
+      evaluationLocalTime: '12:00:00',
+      evaluationTimezone: evalOptions.timezone,
+      hasChronologyUncertainty: false,
+    });
+    const baselineReplay = evaluateSingleHistoricalPoint([legacyRunLog], baselinePoint);
+    const baselineBodyLoad = mapBodyLoadFromReplayResult(baselineReplay);
+
+    const ok =
+      JSON.stringify(legacyRunLog) === rawBefore &&
+      muscle !== undefined &&
+      muscle.provenanceSummary.interpretableExerciseCount === 1 &&
+      muscle.provenanceSummary.idNameConflictCount === 0 &&
+      muscle.regionMap.calves.status === '최근 부하' &&
+      muscle.regionMap.calves.evidence[0]?.sourceExerciseId === 'v1-custom----77' &&
+      muscle.regionMap.calves.evidence[0]?.sourceExerciseName === '러닝' &&
+      muscle.regionMap.calves.evidence[0]?.canonicalExerciseId === 'running' &&
+      muscle.regionMap.quadriceps.status === '최근 부하' &&
+      muscle.regionMap.hamstrings.status === '최근 부하' &&
+      muscle.regionMap.gluteals.status === '최근 부하' &&
+      JSON.stringify(prod.decision) === JSON.stringify(baselineReplay.todayDecision) &&
+      JSON.stringify(prod.presentation.bodyLoad) === JSON.stringify(baselineBodyLoad);
+
+    assert(
+      'W07: evaluateVNextProduction maps legacy imported running log in muscleDisplayEvidence without mutating source IDs or drifting recommendations',
+      ok,
+      `calves=${muscle?.regionMap.calves.status}(src=${muscle?.regionMap.calves.evidence[0]?.sourceExerciseId}), conflicts=${muscle?.provenanceSummary.idNameConflictCount}, mainLift=${prod.presentation.mainLift}`
+    );
+  }
+
   const allPassed = results.every((r) => r.passed);
   return { allPassed, results };
 }

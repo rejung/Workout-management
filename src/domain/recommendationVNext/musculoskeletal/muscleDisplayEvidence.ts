@@ -35,10 +35,17 @@
  * 6. Pure Immutability: Deeply frozen output with zero mutation of inputs.
  */
 
-import { WorkoutLog } from '../../../types';
+import { DEFAULT_EXERCISES } from '../../../constants';
+import { SetRecord, WorkoutLog } from '../../../types';
+import {
+  isCyclingExercise,
+  isRowingExercise,
+  isSwimmingExercise,
+} from '../../cardio/exerciseMatchers';
 import {
   CANONICAL_MUSCLE_DISPLAY_GROUPS,
   CANONICAL_MUSCLE_REGIONS,
+  ExerciseMusculoskeletalLookupResult,
   ExerciseMusculoskeletalProfile,
   MuscleDisplayGroupId,
   MuscleInvolvementRole,
@@ -73,6 +80,10 @@ import {
 } from './muscleRegions';
 import { getExerciseMusculoskeletalProfile } from './exerciseMusculoskeletalProfiles';
 import {
+  isRunningIdentifier,
+  normalizeRunningSetMetrics,
+} from '../normalization/runningNormalization';
+import {
   deriveEvaluationContext,
   deriveTemporalAttenuation,
   parseWallClockInTimezone,
@@ -83,6 +94,13 @@ const ROLE_DISPLAY_ORDER: readonly MuscleInvolvementRole[] = Object.freeze([
   'synergist',
   'stabilizer',
 ]);
+
+const DEFAULT_NON_RUNNING_EXERCISE_IDS: ReadonlySet<string> = new Set(
+  DEFAULT_EXERCISES.filter((ex) => {
+    const lookup = getExerciseMusculoskeletalProfile(ex.id);
+    return !(lookup.status === 'supported' && lookup.profile.exerciseId === 'running');
+  }).map((ex) => ex.id.trim().toLowerCase())
+);
 
 // =========================================================================
 // 0. Display-Only WorkoutLog Input Extraction (Preserves Mixed Sessions)
@@ -111,6 +129,23 @@ export function extractMuscleDisplaySourceExercisesFromLog(
     if (!ex) {
       continue;
     }
+    const frozenSets = Array.isArray(ex.sets)
+      ? Object.freeze(
+          ex.sets
+            .filter((s): s is SetRecord => Boolean(s))
+            .map((s) =>
+              Object.freeze({
+                id: s.id,
+                weight: s.weight,
+                reps: s.reps,
+                isWarmup: s.isWarmup,
+                distanceKm: s.distanceKm,
+                timeSeconds: s.timeSeconds,
+              })
+            )
+        )
+      : undefined;
+
     items.push(
       Object.freeze({
         sourceLogId: log.id,
@@ -118,6 +153,8 @@ export function extractMuscleDisplaySourceExercisesFromLog(
         startTime: log.startTime,
         exerciseId: ex.exerciseId ?? '',
         exerciseName: ex.exerciseName ?? '',
+        category: ex.category,
+        sets: frozenSets,
       })
     );
   }
@@ -499,19 +536,104 @@ type ProfileResolutionOutcome =
     };
 
 /**
+ * Checks whether recorded set snapshots contain explicit positive running metrics
+ * (finite distanceKm > 0 AND finite timeSeconds > 0) using the existing running normalizer.
+ * Legacy weight/reps fallbacks alone never qualify.
+ */
+function hasExplicitPositiveRunningMetrics(
+  sets?: readonly Readonly<Partial<SetRecord>>[]
+): boolean {
+  if (!Array.isArray(sets) || sets.length === 0) {
+    return false;
+  }
+
+  return sets.some((set) => {
+    if (!set) {
+      return false;
+    }
+    const normalized = normalizeRunningSetMetrics(set);
+    return (
+      normalized.provenance.distance === 'explicit' &&
+      normalized.provenance.duration === 'explicit' &&
+      normalized.sourceConfidence === 'high' &&
+      normalized.distanceKm !== undefined &&
+      normalized.distanceKm > 0 &&
+      normalized.durationSeconds !== undefined &&
+      normalized.durationSeconds > 0
+    );
+  });
+}
+
+/**
+ * Confirms a legacy/migrated running exercise whose exerciseId is not a current canonical
+ * running ID, strictly using existing running identification and cardio metric rules.
+ *
+ * Requires ALL of:
+ * 1. exerciseId is an unsupported non-empty ID (never a known default non-running exercise,
+ *    never a supported strength profile, never an unconfirmed variation, and never a non-running cardio modality).
+ * 2. exerciseName resolves to the canonical 'running' musculoskeletal profile AND satisfies
+ *    existing runningNormalization.isRunningIdentifier.
+ * 3. Category (when present) is 'Cardio'.
+ * 4. Recorded sets contain explicit positive distanceKm AND timeSeconds.
+ *
+ * Neither name alone, distance alone, nor hardcoded custom IDs can satisfy this check.
+ */
+function resolveVerifiedLegacyRunningProfile(
+  item: Readonly<MuscleDisplaySourceExerciseEvidence>,
+  idLookup: ExerciseMusculoskeletalLookupResult,
+  nameLookup: ExerciseMusculoskeletalLookupResult
+): ExerciseMusculoskeletalProfile | null {
+  if (
+    idLookup.status !== 'unsupported' ||
+    nameLookup.status !== 'supported' ||
+    nameLookup.profile.exerciseId !== 'running'
+  ) {
+    return null;
+  }
+
+  const normalizedId = item.exerciseId.trim().toLowerCase();
+  if (!normalizedId || DEFAULT_NON_RUNNING_EXERCISE_IDS.has(normalizedId)) {
+    return null;
+  }
+
+  if (
+    isCyclingExercise(item.exerciseId, item.exerciseName) ||
+    isRowingExercise(item.exerciseId, item.exerciseName) ||
+    isSwimmingExercise(item.exerciseId, item.exerciseName) ||
+    !isRunningIdentifier(`${item.exerciseId} running`)
+  ) {
+    return null;
+  }
+
+  if (!isRunningIdentifier(item.exerciseName)) {
+    return null;
+  }
+
+  if (item.category !== undefined && item.category !== 'Cardio') {
+    return null;
+  }
+
+  return hasExplicitPositiveRunningMetrics(item.sets) ? nameLookup.profile : null;
+}
+
+/**
  * Resolves a source exercise's ID and display name strictly against the Musculoskeletal SSOT.
  *
  * Rules:
- * - Maps ONLY when BOTH sourceExerciseId and sourceExerciseName resolve to 'supported'
+ * - Maps when BOTH sourceExerciseId and sourceExerciseName resolve to 'supported'
  *   AND point to the exact same canonical profile.
+ * - For legacy imported running records with non-canonical unsupported IDs, maps to the
+ *   canonical 'running' profile ONLY when existing running identification rules AND explicit
+ *   positive distanceKm + timeSeconds metrics confirm it is running.
  * - Unconfirmed variations (RDL, chest-supported/seated row, incline, etc.) are explicitly quarantined.
  * - ID/name mismatches (different canonical profiles, or unsupported ID with supported name, or
  *   supported ID with unverified modifier name) are explicitly classified as 'id-name-conflict'.
  */
 function resolveStrictMusculoskeletalProfile(
-  sourceExerciseId: string,
-  sourceExerciseName: string
+  item: Readonly<MuscleDisplaySourceExerciseEvidence>
 ): ProfileResolutionOutcome {
+  const sourceExerciseId = item.exerciseId;
+  const sourceExerciseName = item.exerciseName;
   const idLookup = getExerciseMusculoskeletalProfile(sourceExerciseId);
   const nameLookup = getExerciseMusculoskeletalProfile(sourceExerciseName);
 
@@ -558,7 +680,20 @@ function resolveStrictMusculoskeletalProfile(
     };
   }
 
-  // 4. Asymmetric match (one supported, the other unsupported or empty) -> ID/name conflict
+  // 4. Verified legacy running fallback (non-canonical unsupported ID + confirmed running name + explicit positive distanceKm & timeSeconds)
+  const verifiedLegacyRunningProfile = resolveVerifiedLegacyRunningProfile(
+    item,
+    idLookup,
+    nameLookup
+  );
+  if (verifiedLegacyRunningProfile) {
+    return {
+      kind: 'matched',
+      profile: verifiedLegacyRunningProfile,
+    };
+  }
+
+  // 5. Asymmetric match (one supported, the other unsupported or empty) -> ID/name conflict
   if (idLookup.status === 'supported' || nameLookup.status === 'supported') {
     return {
       kind: 'uninterpreted',
@@ -567,7 +702,7 @@ function resolveStrictMusculoskeletalProfile(
     };
   }
 
-  // 5. Unsupported exercise
+  // 6. Unsupported exercise
   const unsupportedReason =
     idLookup.status === 'unsupported'
       ? idLookup.reason
@@ -808,11 +943,8 @@ export function deriveMuscleDisplayEvidence(
       continue;
     }
 
-    // 2. Strictly verify both source ID and source name against Musculoskeletal SSOT
-    const resolution = resolveStrictMusculoskeletalProfile(
-      item.exerciseId,
-      item.exerciseName
-    );
+    // 2. Strictly verify source ID, source name, and (for legacy running) explicit running evidence
+    const resolution = resolveStrictMusculoskeletalProfile(item);
 
     if (resolution.kind === 'uninterpreted') {
       uninterpretedExercises.push(

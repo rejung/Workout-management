@@ -33,6 +33,7 @@
  * 6. Pure Immutability: Deeply frozen output structures with zero input mutation.
  */
 
+import { SetRecord } from '../../../types';
 import {
   MuscleDisplayGroupId,
   MuscleInvolvementRole,
@@ -71,6 +72,12 @@ export interface MuscleDisplaySourceExerciseEvidence {
 
   /** Original recorded exercise display name (e.g. '바벨 로우 (Barbell Row)') */
   readonly exerciseName: string;
+
+  /** Optional original exercise category preserved from WorkoutLog for display-only classification */
+  readonly category?: string;
+
+  /** Optional recorded set snapshots preserved from WorkoutLog for display-only running verification */
+  readonly sets?: readonly Readonly<Partial<SetRecord>>[];
 }
 
 // =========================================================================

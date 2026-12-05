@@ -971,6 +971,313 @@ export function runMuscleDisplayEvidenceTestSuite(): {
     );
   }
 
+  // =========================================================================
+  // T12: Legacy imported '러닝' records with explicit positive distanceKm & timeSeconds
+  //      connect to canonical 'running' profile without hardcoding IDs; treadmill intact
+  // =========================================================================
+  {
+    const legacyRunningLog: WorkoutLog = {
+      id: 'log-legacy-run-imported',
+      date: '2026-08-19',
+      startTime: '18:00', // 18h ago -> immediate
+      routineName: '러닝',
+      notes: '',
+      exercises: [
+        {
+          exerciseId: 'v1-custom----42',
+          exerciseName: '러닝',
+          category: 'Cardio',
+          sets: [{ id: 'lr1', weight: 0, reps: 0, distanceKm: 5, timeSeconds: 1500 }],
+        },
+      ],
+    };
+
+    const mixedLegacyRunningLog: WorkoutLog = {
+      id: 'log-mixed-bench-legacy-run',
+      date: '2026-08-18',
+      startTime: '10:00', // 50h ago -> residual
+      routineName: '벤치 + 구버전 러닝',
+      notes: '',
+      exercises: [
+        {
+          exerciseId: defBench.id,
+          exerciseName: defBench.name,
+          category: defBench.category,
+          sets: [{ id: 'mb1', weight: 80, reps: 5, isWarmup: false }],
+        },
+        {
+          exerciseId: 'legacy-import-cardio-07',
+          exerciseName: '러닝',
+          category: 'Cardio',
+          sets: [{ id: 'mlr1', weight: 3, reps: 870, distanceKm: 3, timeSeconds: 870 }],
+        },
+      ],
+    };
+
+    const currentTreadmillLog: WorkoutLog = {
+      id: 'log-current-treadmill',
+      date: '2026-08-19',
+      startTime: '20:00', // 16h ago -> immediate
+      routineName: '트레드밀',
+      notes: '',
+      exercises: [
+        {
+          exerciseId: defTreadmill.id,
+          exerciseName: defTreadmill.name,
+          category: defTreadmill.category,
+          sets: [{ id: 'tm1', weight: 0, reps: 0, distanceKm: 4, timeSeconds: 1200 }],
+        },
+      ],
+    };
+
+    const legacySnapshotBefore = JSON.stringify(legacyRunningLog);
+    const extractedLegacy = extractMuscleDisplaySourceExercisesFromLog(legacyRunningLog);
+    const legacyOut = deriveMuscleDisplayEvidence(extractedLegacy, fixedEvalContext);
+
+    const mixedOut = deriveMuscleDisplayEvidence(
+      extractMuscleDisplaySourceExercisesFromLog(mixedLegacyRunningLog),
+      fixedEvalContext
+    );
+
+    const treadmillOut = deriveMuscleDisplayEvidence(
+      extractMuscleDisplaySourceExercisesFromLog(currentTreadmillLog),
+      fixedEvalContext
+    );
+
+    const legacyOk =
+      JSON.stringify(legacyRunningLog) === legacySnapshotBefore &&
+      legacyOut.provenanceSummary.interpretableExerciseCount === 1 &&
+      legacyOut.provenanceSummary.uninterpretedExerciseCount === 0 &&
+      legacyOut.provenanceSummary.idNameConflictCount === 0 &&
+      legacyOut.regionMap.calves.status === '최근 부하' &&
+      legacyOut.regionMap.calves.evidence.length === 1 &&
+      legacyOut.regionMap.calves.evidence[0].role === 'primary-target' &&
+      legacyOut.regionMap.calves.evidence[0].sourceExerciseId === 'v1-custom----42' &&
+      legacyOut.regionMap.calves.evidence[0].sourceExerciseName === '러닝' &&
+      legacyOut.regionMap.calves.evidence[0].canonicalExerciseId === 'running' &&
+      legacyOut.regionMap.quadriceps.evidence[0]?.role === 'synergist' &&
+      legacyOut.regionMap.hamstrings.evidence[0]?.role === 'synergist' &&
+      legacyOut.regionMap.gluteals.evidence[0]?.role === 'synergist' &&
+      legacyOut.regionMap['erector-spinae'].status === '판단 정보 부족';
+
+    const mixedOk =
+      mixedOut.provenanceSummary.interpretableExerciseCount === 2 &&
+      mixedOut.provenanceSummary.distinctInterpretableLogCount === 1 &&
+      mixedOut.regionMap['pectoralis-major'].status === '잔여 부하' &&
+      mixedOut.regionMap.calves.status === '잔여 부하' &&
+      mixedOut.regionMap.calves.evidence[0]?.sourceExerciseId === 'legacy-import-cardio-07' &&
+      mixedOut.regionMap.calves.evidence[0]?.canonicalExerciseId === 'running';
+
+    const treadmillOk =
+      treadmillOut.provenanceSummary.interpretableExerciseCount === 1 &&
+      treadmillOut.regionMap.calves.status === '최근 부하' &&
+      treadmillOut.regionMap.calves.evidence[0]?.sourceExerciseId === 'treadmill' &&
+      treadmillOut.regionMap.calves.evidence[0]?.canonicalExerciseId === 'running';
+
+    assert(
+      'T12: Legacy imported running records with non-canonical IDs and positive explicit distanceKm/timeSeconds connect to running profile while preserving original IDs and current treadmill behavior',
+      legacyOk && mixedOk && treadmillOk,
+      `legacyCalves=${legacyOut.regionMap.calves.status}(src=${legacyOut.regionMap.calves.evidence[0]?.sourceExerciseId}->${legacyOut.regionMap.calves.evidence[0]?.canonicalExerciseId}), mixedInterpretable=${mixedOut.provenanceSummary.interpretableExerciseCount}, treadmillCalves=${treadmillOut.regionMap.calves.status}`
+    );
+  }
+
+  // =========================================================================
+  // T13: Non-running & insufficient-evidence records are NEVER misclassified as running
+  // =========================================================================
+  {
+    const defBike = DEFAULT_EXERCISES.find((e) => e.id === 'stationary-bike')!;
+    const rejectionLogs: WorkoutLog[] = [
+      // 1. Stationary bike with positive distanceKm & timeSeconds -> unsupported (NOT running)
+      {
+        id: 'log-reject-bike',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '실내 자전거',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defBike.id,
+            exerciseName: defBike.name,
+            category: 'Cardio',
+            sets: [{ id: 's1', weight: 0, reps: 0, distanceKm: 12, timeSeconds: 1800 }],
+          },
+        ],
+      },
+      // 2. Stationary bike ID renamed to '러닝' with distanceKm & timeSeconds -> id-name-conflict
+      {
+        id: 'log-reject-bike-id-named-run',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌 테스트',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defBike.id,
+            exerciseName: '러닝',
+            category: 'Cardio',
+            sets: [{ id: 's2', weight: 0, reps: 0, distanceKm: 10, timeSeconds: 1500 }],
+          },
+        ],
+      },
+      // 3. Non-running cardio keyword in custom ID (elliptical) named '러닝' -> id-name-conflict
+      {
+        id: 'log-reject-elliptical-id-named-run',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌 테스트',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: 'custom-elliptical-3',
+            exerciseName: '러닝',
+            category: 'Cardio',
+            sets: [{ id: 's3', weight: 0, reps: 0, distanceKm: 5, timeSeconds: 1500 }],
+          },
+        ],
+      },
+      // 4. Default strength ID (bench-press) named '러닝' with distanceKm & timeSeconds -> id-name-conflict
+      {
+        id: 'log-reject-bench-id-named-run',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌 테스트',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defBench.id,
+            exerciseName: '러닝',
+            category: 'Cardio',
+            sets: [{ id: 's4', weight: 0, reps: 0, distanceKm: 5, timeSeconds: 1500 }],
+          },
+        ],
+      },
+      // 5. Default unsupported strength ID (cable-fly) named '러닝' -> id-name-conflict
+      {
+        id: 'log-reject-cable-fly-id-named-run',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌 테스트',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defCableFly.id,
+            exerciseName: '러닝',
+            category: 'Cardio',
+            sets: [{ id: 's5', weight: 0, reps: 0, distanceKm: 5, timeSeconds: 1500 }],
+          },
+        ],
+      },
+      // 6. Name alone (no explicit distanceKm/timeSeconds; legacy weight/reps only) -> id-name-conflict
+      {
+        id: 'log-reject-name-only-weight-reps',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '러닝',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: 'v1-custom----88',
+            exerciseName: '러닝',
+            category: 'Cardio',
+            sets: [{ id: 's6', weight: 5, reps: 30 }],
+          },
+        ],
+      },
+      // 7. Name + distance only (timeSeconds missing/zero) -> id-name-conflict
+      {
+        id: 'log-reject-distance-only-zero-time',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '러닝',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: 'v1-custom----89',
+            exerciseName: '러닝',
+            category: 'Cardio',
+            sets: [{ id: 's7', weight: 0, reps: 0, distanceKm: 5, timeSeconds: 0 }],
+          },
+        ],
+      },
+      // 8. Distance & time alone with non-running exercise name -> unsupported
+      {
+        id: 'log-reject-distance-time-unknown-name',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '유산소',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: 'v1-custom----90',
+            exerciseName: '알 수 없는 유산소',
+            category: 'Cardio',
+            sets: [{ id: 's8', weight: 0, reps: 0, distanceKm: 5, timeSeconds: 1500 }],
+          },
+        ],
+      },
+      // 9. Contradictory strength category ('Chest') on custom ID named '러닝' -> id-name-conflict
+      {
+        id: 'log-reject-non-cardio-category',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '러닝',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: 'v1-custom----91',
+            exerciseName: '러닝',
+            category: 'Chest',
+            sets: [{ id: 's9', weight: 0, reps: 0, distanceKm: 5, timeSeconds: 1500 }],
+          },
+        ],
+      },
+      // 10. Unverified bracket modifier '러닝 (템포)' -> unsupported
+      {
+        id: 'log-reject-unverified-modifier',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '러닝',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: 'v1-custom----92',
+            exerciseName: '러닝 (템포)',
+            category: 'Cardio',
+            sets: [{ id: 's10', weight: 0, reps: 0, distanceKm: 5, timeSeconds: 1500 }],
+          },
+        ],
+      },
+    ];
+
+    const rejectOut = deriveMuscleDisplayEvidence(
+      extractMuscleDisplaySourceExercisesFromLogs(rejectionLogs),
+      fixedEvalContext
+    );
+
+    const byLog = new Map(rejectOut.uninterpretedExercises.map((u) => [u.sourceLogId, u.category]));
+
+    const allRejectedProperly =
+      rejectOut.provenanceSummary.interpretableExerciseCount === 0 &&
+      rejectOut.provenanceSummary.uninterpretedExerciseCount === 10 &&
+      rejectOut.regions.every((r) => r.status === '판단 정보 부족' && r.evidence.length === 0) &&
+      byLog.get('log-reject-bike') === 'unsupported' &&
+      byLog.get('log-reject-bike-id-named-run') === 'id-name-conflict' &&
+      byLog.get('log-reject-elliptical-id-named-run') === 'id-name-conflict' &&
+      byLog.get('log-reject-bench-id-named-run') === 'id-name-conflict' &&
+      byLog.get('log-reject-cable-fly-id-named-run') === 'id-name-conflict' &&
+      byLog.get('log-reject-name-only-weight-reps') === 'id-name-conflict' &&
+      byLog.get('log-reject-distance-only-zero-time') === 'id-name-conflict' &&
+      byLog.get('log-reject-distance-time-unknown-name') === 'unsupported' &&
+      byLog.get('log-reject-non-cardio-category') === 'id-name-conflict' &&
+      byLog.get('log-reject-unverified-modifier') === 'unsupported';
+
+    assert(
+      'T13: Non-running cardio, conflicting IDs, name-only, distance-only, non-Cardio category, and unverified modifiers are strictly rejected',
+      allRejectedProperly,
+      `interpretable=${rejectOut.provenanceSummary.interpretableExerciseCount}, uninterpreted=${rejectOut.provenanceSummary.uninterpretedExerciseCount}, conflicts=${rejectOut.provenanceSummary.idNameConflictCount}, unsupported=${rejectOut.provenanceSummary.unsupportedExerciseCount}`
+    );
+  }
+
   const allPassed = results.every((r) => r.passed);
   return { allPassed, results };
 }
