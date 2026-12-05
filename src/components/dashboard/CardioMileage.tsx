@@ -124,14 +124,18 @@ export function RecommendedWorkoutCard({
                 className="overflow-hidden"
               >
                 <div className="bg-slate-950/60 border border-slate-800/60 rounded-xl p-3 sm:p-3.5 space-y-4">
-                  {/* ① 신체 부하 맵 시각화 */}
-                  {hasBodyLoad && (
-                    <BodyLoadMap bodyLoad={recommendation.bodyLoad} idPrefix={accordionContentId} />
+                  {/* ① 신체 부하 맵 시각화 (근육 근거가 있으면 13개 근육 그림, 없으면 기존 7영역 그림) */}
+                  {(hasBodyLoad || hasMuscleDisplayEvidence) && (
+                    <BodyLoadMap
+                      bodyLoad={recommendation.bodyLoad}
+                      muscleDisplayEvidence={recommendation.muscleDisplayEvidence}
+                      idPrefix={accordionContentId}
+                    />
                   )}
 
                   {/* ② 근육별 기록 근거 (표시 전용) */}
                   {hasMuscleDisplayEvidence && (
-                    <div className={hasBodyLoad ? 'pt-3 border-t border-slate-800/60' : ''}>
+                    <div className="pt-3 border-t border-slate-800/60">
                       <MuscleDisplayEvidenceList
                         muscleDisplayEvidence={recommendation.muscleDisplayEvidence}
                         idPrefix={`${accordionContentId}-muscle`}

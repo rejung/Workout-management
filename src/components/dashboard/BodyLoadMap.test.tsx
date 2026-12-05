@@ -14,6 +14,13 @@ import {
 } from '../../domain/recommendationVNext/types/recommendationPresentation.types';
 import { CANONICAL_STRESS_DIMENSIONS } from '../../domain/recommendationVNext/stress/stressVocabulary';
 import { StressDimension } from '../../domain/recommendationVNext/types/stressModel.types';
+import { DEFAULT_EXERCISES } from '../../constants';
+import { WorkoutLog } from '../../types';
+import {
+  CANONICAL_MUSCLE_REGIONS,
+  MuscleRegionId,
+} from '../../domain/recommendationVNext/types/exerciseMusculoskeletalProfile.types';
+import { evaluateVNextProduction } from '../../domain/recommendationVNext/production/productionRecommendationService';
 import {
   BODY_FRONT_VIEW_BOX,
   BODY_BACK_VIEW_BOX,
@@ -21,6 +28,8 @@ import {
   FRONT_BODY_PATHS,
   BACK_BODY_PATHS,
   NECK_FINISH_PATHS,
+  FRONT_MUSCLE_PATHS,
+  BACK_MUSCLE_PATHS,
 } from './bodyModelPaths';
 import fs from 'fs';
 
@@ -703,6 +712,243 @@ export function runBodyLoadMapTests(): { passed: boolean; details: string[] } {
   assert(
     expandedCard.includes('p-4 sm:p-6 lg:p-7'),
     'RecommendedWorkoutCard applies responsive padding p-4 sm:p-6 lg:p-7 to prevent mobile overflow'
+  );
+
+  // =========================================================================
+  // 9. 13-Muscle Diagram Mode (RecommendationResult.muscleDisplayEvidence)
+  // =========================================================================
+  const extractMuscleGroupTags = (html: string, regionId: MuscleRegionId): string[] => {
+    const regex = new RegExp(`<g[^>]*data-muscle-region="${regionId}"[^>]*>`, 'g');
+    return [...html.matchAll(regex)].map((m) => m[0]);
+  };
+
+  const defBench = DEFAULT_EXERCISES.find((e) => e.id === 'bench-press')!;
+  const defTreadmill = DEFAULT_EXERCISES.find((e) => e.id === 'treadmill')!;
+  const evalOptions = {
+    evaluationInstant: '2026-08-20T12:00:00+09:00',
+    calendarDate: '2026-08-20',
+    timezone: 'Asia/Seoul',
+  };
+
+  // 9a. Path registry covers all 13 canonical muscles across front/back without omissions
+  const mappedRegionSet = new Set<MuscleRegionId>([
+    ...(Object.keys(FRONT_MUSCLE_PATHS) as MuscleRegionId[]),
+    ...(Object.keys(BACK_MUSCLE_PATHS) as MuscleRegionId[]),
+  ]);
+  assert(
+    CANONICAL_MUSCLE_REGIONS.every((r) => mappedRegionSet.has(r)),
+    'FRONT_MUSCLE_PATHS and BACK_MUSCLE_PATHS cover all 13 canonical muscle regions'
+  );
+
+  // 9b. Bench Press only -> pectoralis-major, anterior-deltoid, triceps-brachii = 최근 부하 (#f97316);
+  //     lateral-deltoid and posterior-deltoid = 판단 정보 부족 (#64748b)
+  const benchOnlyLog: WorkoutLog = {
+    id: 'map-bench-only-1',
+    date: '2026-08-19',
+    startTime: '18:00',
+    routineName: '벤치프레스 단독',
+    notes: '',
+    exercises: [
+      {
+        exerciseId: defBench.id,
+        exerciseName: defBench.name,
+        category: defBench.category,
+        sets: [{ id: 'bs1', weight: 80, reps: 5, isWarmup: false }],
+      },
+    ],
+  };
+  const benchOnlyProd = evaluateVNextProduction([benchOnlyLog], evalOptions);
+  const benchMapHtml = renderToStaticMarkup(
+    <BodyLoadMap
+      bodyLoad={benchOnlyProd.presentation.bodyLoad}
+      muscleDisplayEvidence={benchOnlyProd.presentation.muscleDisplayEvidence}
+      idPrefix="bench-muscle-map"
+    />
+  );
+
+  assert(
+    benchMapHtml.includes('data-body-map-mode="muscles"') &&
+      !benchMapHtml.includes('data-body-map-mode="dimensions"') &&
+      !benchMapHtml.includes('data-dimension='),
+    '13-muscle mode renders exclusively with zero simultaneous 7-dimension groups'
+  );
+  assert(
+    benchMapHtml.includes(`viewBox="${BODY_FRONT_VIEW_BOX}"`) &&
+      benchMapHtml.includes(`viewBox="${BODY_BACK_VIEW_BOX}"`) &&
+      benchMapHtml.includes('data-testid="neck-finish-front"') &&
+      benchMapHtml.includes('data-testid="neck-finish-back"'),
+    '13-muscle mode reuses existing front/back viewBoxes, silhouettes, and headless neck finishes'
+  );
+  for (const regionId of CANONICAL_MUSCLE_REGIONS) {
+    assert(
+      extractMuscleGroupTags(benchMapHtml, regionId).length >= 1,
+      `13-muscle SVG renders canonical region: ${regionId}`
+    );
+  }
+
+  const pecTags = extractMuscleGroupTags(benchMapHtml, 'pectoralis-major');
+  const antDeltTags = extractMuscleGroupTags(benchMapHtml, 'anterior-deltoid');
+  const latDeltTags = extractMuscleGroupTags(benchMapHtml, 'lateral-deltoid');
+  const postDeltTags = extractMuscleGroupTags(benchMapHtml, 'posterior-deltoid');
+  const tricepsTags = extractMuscleGroupTags(benchMapHtml, 'triceps-brachii');
+  const quadsTags = extractMuscleGroupTags(benchMapHtml, 'quadriceps');
+
+  assert(
+    pecTags.length === 1 &&
+      pecTags[0].includes('data-muscle-status="최근 부하"') &&
+      pecTags[0].includes('fill="#f97316"'),
+    'Bench-only: pectoralis-major renders 최근 부하 (#f97316)'
+  );
+  assert(
+    antDeltTags.length === 1 &&
+      antDeltTags[0].includes('data-muscle-status="최근 부하"') &&
+      antDeltTags[0].includes('fill="#f97316"') &&
+      antDeltTags[0].includes('clip-path="url(#bench-muscle-map-anterior-deltoid-clip)"'),
+    'Bench-only: anterior-deltoid renders 최근 부하 (#f97316) with dedicated anterior clipPath'
+  );
+  assert(
+    tricepsTags.length === 2 &&
+      tricepsTags.every((t) => t.includes('data-muscle-status="최근 부하"') && t.includes('fill="#f97316"')),
+    'Bench-only: triceps-brachii renders 최근 부하 (#f97316) consistently across front and back views'
+  );
+  assert(
+    latDeltTags.length === 1 &&
+      latDeltTags[0].includes('data-muscle-status="판단 정보 부족"') &&
+      latDeltTags[0].includes('fill="#64748b"') &&
+      latDeltTags[0].includes('clip-path="url(#bench-muscle-map-lateral-deltoid-clip)"'),
+    'Bench-only: lateral-deltoid remains independently 판단 정보 부족 (#64748b)'
+  );
+  assert(
+    postDeltTags.length === 1 &&
+      postDeltTags[0].includes('data-muscle-status="판단 정보 부족"') &&
+      postDeltTags[0].includes('fill="#64748b"'),
+    'Bench-only: posterior-deltoid remains independently 판단 정보 부족 (#64748b)'
+  );
+  assert(
+    quadsTags.length === 1 &&
+      quadsTags[0].includes('data-muscle-status="판단 정보 부족"') &&
+      quadsTags[0].includes('fill="#64748b"'),
+    'Bench-only: uninvolved quadriceps remains 판단 정보 부족 (#64748b)'
+  );
+
+  // 9c. Bench Press + Treadmill mixed session -> both pectoralis-major and calves = 최근 부하 (#f97316)
+  const mixedLog: WorkoutLog = {
+    id: 'map-mixed-bench-treadmill',
+    date: '2026-08-19',
+    startTime: '18:00',
+    routineName: '가슴 + 트레드밀',
+    notes: '',
+    exercises: [
+      {
+        exerciseId: defBench.id,
+        exerciseName: defBench.name,
+        category: defBench.category,
+        sets: [{ id: 'ms1', weight: 80, reps: 5, isWarmup: false }],
+      },
+      {
+        exerciseId: defTreadmill.id,
+        exerciseName: defTreadmill.name,
+        category: defTreadmill.category,
+        sets: [{ id: 'ms2', weight: 0, reps: 0, distanceKm: 5, timeSeconds: 1500 }],
+      },
+    ],
+  };
+  const mixedProd = evaluateVNextProduction([mixedLog], evalOptions);
+  const mixedMapHtml = renderToStaticMarkup(
+    <BodyLoadMap
+      bodyLoad={mixedProd.presentation.bodyLoad}
+      muscleDisplayEvidence={mixedProd.presentation.muscleDisplayEvidence}
+      idPrefix="mixed-muscle-map"
+    />
+  );
+
+  const mixedPecTags = extractMuscleGroupTags(mixedMapHtml, 'pectoralis-major');
+  const mixedCalvesTags = extractMuscleGroupTags(mixedMapHtml, 'calves');
+  const mixedLatDeltTags = extractMuscleGroupTags(mixedMapHtml, 'lateral-deltoid');
+  const mixedPostDeltTags = extractMuscleGroupTags(mixedMapHtml, 'posterior-deltoid');
+
+  assert(
+    mixedPecTags.length === 1 &&
+      mixedPecTags[0].includes('data-muscle-status="최근 부하"') &&
+      mixedPecTags[0].includes('fill="#f97316"') &&
+      mixedCalvesTags.length === 2 &&
+      mixedCalvesTags.every((t) => t.includes('data-muscle-status="최근 부하"') && t.includes('fill="#f97316"')) &&
+      mixedLatDeltTags[0].includes('fill="#64748b"') &&
+      mixedPostDeltTags[0].includes('fill="#64748b"'),
+    'Bench + Treadmill mixed session: both pectoralis-major and calves render 최근 부하 (#f97316) while lateral/posterior deltoids stay 판단 정보 부족'
+  );
+
+  // 9d. Empty valid muscleDisplayEvidence -> all 13 regions stay 판단 정보 부족 (#64748b), never inferred from bodyLoad
+  const emptyProd = evaluateVNextProduction([], evalOptions);
+  const emptyMuscleWithLoadedBodyLoadHtml = renderToStaticMarkup(
+    <BodyLoadMap
+      bodyLoad={fullBodyLoad}
+      muscleDisplayEvidence={emptyProd.presentation.muscleDisplayEvidence}
+      idPrefix="empty-muscle-map"
+    />
+  );
+  const all13Insufficient = CANONICAL_MUSCLE_REGIONS.every((regionId) => {
+    const tags = extractMuscleGroupTags(emptyMuscleWithLoadedBodyLoadHtml, regionId);
+    return (
+      tags.length >= 1 &&
+      tags.every((t) => t.includes('data-muscle-status="판단 정보 부족"') && t.includes('fill="#64748b"'))
+    );
+  });
+  assert(
+    emptyMuscleWithLoadedBodyLoadHtml.includes('data-body-map-mode="muscles"') &&
+      !emptyMuscleWithLoadedBodyLoadHtml.includes('data-dimension=') &&
+      all13Insufficient &&
+      !emptyMuscleWithLoadedBodyLoadHtml.includes('fill="#f97316"') &&
+      !emptyMuscleWithLoadedBodyLoadHtml.includes('fill="#eab308"') &&
+      !emptyMuscleWithLoadedBodyLoadHtml.includes('fill="#14b8a6"'),
+    'Empty valid muscleDisplayEvidence renders all 13 muscles as 판단 정보 부족 (#64748b) without inferring from 7-dim bodyLoad'
+  );
+
+  // 9e. Missing muscleDisplayEvidence falls back to 7-dimension diagram inside RecommendedWorkoutCard
+  const missingMuscleRec: RecommendationResult = {
+    ...mixedProd.presentation,
+    muscleDisplayEvidence: undefined,
+  };
+  const missingMuscleCardHtml = renderToStaticMarkup(
+    <RecommendedWorkoutCard nextRecommendation={missingMuscleRec} defaultExpanded={true} />
+  );
+  assert(
+    missingMuscleCardHtml.includes('data-body-map-mode="dimensions"') &&
+      !missingMuscleCardHtml.includes('data-body-map-mode="muscles"') &&
+      missingMuscleCardHtml.includes('data-dimension="horizontal-push"') &&
+      !missingMuscleCardHtml.includes('근육별 기록 근거'),
+    'RecommendedWorkoutCard falls back to 7-dimension diagram when muscleDisplayEvidence is missing'
+  );
+
+  // 9f. Normal RecommendedWorkoutCard with muscleDisplayEvidence renders 13-muscle diagram + text list, NEVER both diagrams
+  const normalMuscleCardHtml = renderToStaticMarkup(
+    <RecommendedWorkoutCard nextRecommendation={mixedProd.presentation} defaultExpanded={true} />
+  );
+  const collapsedMuscleCardHtml = renderToStaticMarkup(
+    <RecommendedWorkoutCard nextRecommendation={mixedProd.presentation} defaultExpanded={false} />
+  );
+  assert(
+    normalMuscleCardHtml.includes('data-body-map-mode="muscles"') &&
+      !normalMuscleCardHtml.includes('data-body-map-mode="dimensions"') &&
+      !normalMuscleCardHtml.includes('data-dimension=') &&
+      normalMuscleCardHtml.includes('근육별 기록 근거') &&
+      normalMuscleCardHtml.includes('data-muscle-group="shoulders"') &&
+      normalMuscleCardHtml.includes('aria-expanded="true"') &&
+      collapsedMuscleCardHtml.includes('aria-expanded="false"'),
+    'RecommendedWorkoutCard shows 13-muscle diagram without duplicating 7-dim diagram, while preserving text list and accordion expand/collapse'
+  );
+
+  // 9g. Presentation-only purity & no SVG pointer/tooltip interactions in BodyLoadMap.tsx
+  const bodyLoadMapSrc = fs.readFileSync('src/components/dashboard/BodyLoadMap.tsx', 'utf8');
+  assert(
+    !bodyLoadMapSrc.includes('onClick') &&
+      !bodyLoadMapSrc.includes('onMouseEnter') &&
+      !bodyLoadMapSrc.includes('onMouseLeave') &&
+      !bodyLoadMapSrc.includes('onPointerEnter') &&
+      !bodyLoadMapSrc.includes('new Date(') &&
+      !bodyLoadMapSrc.includes('workoutRepository') &&
+      !bodyLoadMapSrc.includes('deriveMuscleDisplayEvidence'),
+    'BodyLoadMap.tsx has no SVG click/hover/tooltip handlers and no date/storage/engine recalculation'
   );
 
   return { passed: allPassed, details };
