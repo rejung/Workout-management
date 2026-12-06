@@ -478,6 +478,70 @@ export function runMusculoskeletalTestSuite(): {
     `bandPullUp=${bandPullUpById.status}/${bandPullUpBilingual.status}, pullUp=${pullUpUnsupported.status}, latPulldown=${latPulldownUnsupported.status}, bandDips=${bandDipsIdUnsupported.status}`
   );
 
+  // 3.9 Side Lateral Raise, Seated Cable Row, and Calf Raise dedicated profiles & non-expansion
+  const latRaiseById = getExerciseMusculoskeletalProfile('lateral-raise');
+  const latRaiseBilingual = getExerciseMusculoskeletalProfile('사이드 레터럴 레이즈 (Side Lateral Raise)');
+  const seatedRowById = getExerciseMusculoskeletalProfile('seated-row');
+  const seatedRowBilingual = getExerciseMusculoskeletalProfile('시티드 케이블 로우 (Seated Cable Row)');
+  const calfRaiseById = getExerciseMusculoskeletalProfile('calf-raise-simple');
+  const calfRaiseKorean = getExerciseMusculoskeletalProfile('카프 레이즈');
+
+  const frontRaiseBlocked = getExerciseMusculoskeletalProfile('front-raise');
+  const frontRaiseKorBlocked = getExerciseMusculoskeletalProfile('프론트 레이즈');
+  const bentOverLatRaiseBlocked = getExerciseMusculoskeletalProfile('bent-over-lateral-raise');
+  const bentOverLatRaiseKorBlocked = getExerciseMusculoskeletalProfile('벤트오버 레터럴 레이즈');
+  const seatedOhpStillVariation = getExerciseMusculoskeletalProfile('seated-ohp');
+  const seatedMachineRowStillVariation = getExerciseMusculoskeletalProfile('seated-machine-row');
+  const seatedCalfRaiseStillVariation = getExerciseMusculoskeletalProfile('seated-calf-raise');
+  const dumbbellRowBlocked = getExerciseMusculoskeletalProfile('dumbbell-row');
+
+  const threeNewProfilesOk =
+    latRaiseById.status === 'supported' &&
+    latRaiseBilingual.status === 'supported' &&
+    latRaiseById.profile.exerciseId === 'lateral_raise' &&
+    latRaiseBilingual.profile.exerciseId === 'lateral_raise' &&
+    latRaiseById.profile.muscleInvolvements.length === 1 &&
+    latRaiseById.profile.muscleInvolvements[0].regionId === 'lateral-deltoid' &&
+    latRaiseById.profile.muscleInvolvements[0].role === 'primary-target' &&
+    seatedRowById.status === 'supported' &&
+    seatedRowBilingual.status === 'supported' &&
+    seatedRowById.profile.exerciseId === 'seated_cable_row' &&
+    seatedRowBilingual.profile.exerciseId === 'seated_cable_row' &&
+    seatedRowById.profile.muscleInvolvements.length === 3 &&
+    seatedRowById.profile.muscleInvolvements.some(
+      (m) => m.regionId === 'latissimus-dorsi' && m.role === 'primary-target'
+    ) &&
+    seatedRowById.profile.muscleInvolvements.some(
+      (m) => m.regionId === 'upper-back-scapular' && m.role === 'primary-target'
+    ) &&
+    seatedRowById.profile.muscleInvolvements.some(
+      (m) => m.regionId === 'biceps-elbow-flexors' && m.role === 'synergist'
+    ) &&
+    !seatedRowById.profile.muscleInvolvements.some((m) => m.regionId === 'erector-spinae') &&
+    calfRaiseById.status === 'supported' &&
+    calfRaiseKorean.status === 'supported' &&
+    calfRaiseById.profile.exerciseId === 'calf_raise' &&
+    calfRaiseKorean.profile.exerciseId === 'calf_raise' &&
+    calfRaiseById.profile.muscleInvolvements.length === 1 &&
+    calfRaiseById.profile.muscleInvolvements[0].regionId === 'calves' &&
+    calfRaiseById.profile.muscleInvolvements[0].role === 'primary-target';
+
+  const threeBoundariesOk =
+    frontRaiseBlocked.status !== 'supported' &&
+    frontRaiseKorBlocked.status !== 'supported' &&
+    bentOverLatRaiseBlocked.status === 'unsupported' &&
+    bentOverLatRaiseKorBlocked.status === 'unsupported' &&
+    seatedOhpStillVariation.status === 'unconfirmed-variation' &&
+    seatedMachineRowStillVariation.status === 'unconfirmed-variation' &&
+    seatedCalfRaiseStillVariation.status === 'unconfirmed-variation' &&
+    dumbbellRowBlocked.status === 'unsupported';
+
+  assert(
+    'LOOKUP-09: Side Lateral Raise, Seated Cable Row, and Calf Raise resolve to exact roles while similar exercises & variations stay blocked',
+    threeNewProfilesOk && threeBoundariesOk,
+    `latRaise=${latRaiseById.status}/${latRaiseBilingual.status}, seatedRow=${seatedRowById.status}/${seatedRowBilingual.status}, calfRaise=${calfRaiseById.status}/${calfRaiseKorean.status}, frontRaise=${frontRaiseBlocked.status}, seatedOhp=${seatedOhpStillVariation.status}`
+  );
+
   const allPassed = results.every((r) => r.passed);
   return { allPassed, results };
 }

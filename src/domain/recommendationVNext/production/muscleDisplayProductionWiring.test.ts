@@ -522,6 +522,91 @@ export function runMuscleDisplayProductionWiringTestSuite(): {
     );
   }
 
+  // =========================================================================
+  // W09: Side Lateral Raise, Seated Cable Row, and Calf Raise flow through evaluateVNextProduction
+  //      with exact roles, 1-per-exercise provenance, and zero drift in recommendations/bodyLoad
+  // =========================================================================
+  {
+    const defLateralRaise = DEFAULT_EXERCISES.find((e) => e.id === 'lateral-raise')!;
+    const defSeatedRow = DEFAULT_EXERCISES.find((e) => e.id === 'seated-row')!;
+    const defCalfRaise = DEFAULT_EXERCISES.find((e) => e.id === 'calf-raise-simple')!;
+
+    const accessorySessionLog: WorkoutLog = {
+      id: 'log-prod-three-accessories',
+      date: '2026-08-19',
+      startTime: '18:00', // 18h ago -> immediate
+      routineName: '보조 종목 세션',
+      notes: '',
+      exercises: [
+        {
+          exerciseId: defLateralRaise.id,
+          exerciseName: defLateralRaise.name,
+          category: defLateralRaise.category,
+          sets: [{ id: 'a1', weight: 8, reps: 15, isWarmup: false }],
+        },
+        {
+          exerciseId: defSeatedRow.id,
+          exerciseName: defSeatedRow.name,
+          category: defSeatedRow.category,
+          sets: [{ id: 'a2', weight: 54, reps: 10, isWarmup: false }],
+        },
+        {
+          exerciseId: defCalfRaise.id,
+          exerciseName: defCalfRaise.name,
+          category: defCalfRaise.category,
+          sets: [{ id: 'a3', weight: 40, reps: 15, isWarmup: false }],
+        },
+      ],
+    };
+
+    const rawBefore = JSON.stringify(accessorySessionLog);
+    const prod = evaluateVNextProduction([accessorySessionLog], evalOptions);
+    const muscle = prod.presentation.muscleDisplayEvidence;
+
+    const baselinePoint: HistoricalEvaluationPoint = Object.freeze({
+      pointId: `prod-eval-${evalOptions.evaluationInstant}`,
+      kind: 'pre-session',
+      evaluationInstant: evalOptions.evaluationInstant,
+      evaluationCalendarDate: evalOptions.calendarDate,
+      evaluationLocalTime: '12:00:00',
+      evaluationTimezone: evalOptions.timezone,
+      hasChronologyUncertainty: false,
+    });
+    const baselineReplay = evaluateSingleHistoricalPoint([accessorySessionLog], baselinePoint);
+    const baselineBodyLoad = mapBodyLoadFromReplayResult(baselineReplay);
+
+    const ok =
+      JSON.stringify(accessorySessionLog) === rawBefore &&
+      muscle !== undefined &&
+      muscle.provenanceSummary.interpretableExerciseCount === 3 &&
+      muscle.provenanceSummary.distinctInterpretableLogCount === 1 &&
+      muscle.provenanceSummary.uninterpretedExerciseCount === 0 &&
+      muscle.regionMap['lateral-deltoid'].status === '최근 부하' &&
+      muscle.regionMap['lateral-deltoid'].evidence[0]?.role === 'primary-target' &&
+      muscle.regionMap['lateral-deltoid'].evidence[0]?.sourceExerciseId === 'lateral-raise' &&
+      muscle.regionMap['latissimus-dorsi'].status === '최근 부하' &&
+      muscle.regionMap['latissimus-dorsi'].evidence[0]?.role === 'primary-target' &&
+      muscle.regionMap['latissimus-dorsi'].evidence[0]?.sourceExerciseId === 'seated-row' &&
+      muscle.regionMap['upper-back-scapular'].status === '최근 부하' &&
+      muscle.regionMap['upper-back-scapular'].evidence[0]?.role === 'primary-target' &&
+      muscle.regionMap['biceps-elbow-flexors'].status === '최근 부하' &&
+      muscle.regionMap['biceps-elbow-flexors'].evidence[0]?.role === 'synergist' &&
+      muscle.regionMap.calves.status === '최근 부하' &&
+      muscle.regionMap.calves.evidence[0]?.role === 'primary-target' &&
+      muscle.regionMap.calves.evidence[0]?.sourceExerciseId === 'calf-raise-simple' &&
+      muscle.regionMap['erector-spinae'].status === '판단 정보 부족' &&
+      muscle.regionMap['anterior-deltoid'].status === '판단 정보 부족' &&
+      muscle.regionMap['posterior-deltoid'].status === '판단 정보 부족' &&
+      JSON.stringify(prod.decision) === JSON.stringify(baselineReplay.todayDecision) &&
+      JSON.stringify(prod.presentation.bodyLoad) === JSON.stringify(baselineBodyLoad);
+
+    assert(
+      'W09: evaluateVNextProduction maps Side Lateral Raise, Seated Cable Row, and Calf Raise cleanly with zero recommendation or bodyLoad drift',
+      ok,
+      `interpretable=${muscle?.provenanceSummary.interpretableExerciseCount}, logs=${muscle?.provenanceSummary.distinctInterpretableLogCount}, erector=${muscle?.regionMap['erector-spinae'].status}, mainLift=${prod.presentation.mainLift}`
+    );
+  }
+
   const allPassed = results.every((r) => r.passed);
   return { allPassed, results };
 }

@@ -404,6 +404,115 @@ export const CANONICAL_EXERCISE_MUSCULOSKELETAL_PROFILES: Readonly<
     interpretationNotes:
       '기본 운동 사전의 밴드 풀업 전용 근육 관여 프로필로, 광배근(주된 대상)과 이두·팔꿈치 굽힘(협력)만 연결함. 추천 후보·준비도·가중치 계산에 사용되지 않음.',
   }),
+
+  // -----------------------------------------------------------------------
+  // Side Lateral Raise (사이드 레터럴 레이즈)
+  // -----------------------------------------------------------------------
+  lateral_raise: Object.freeze({
+    exerciseId: 'lateral_raise',
+    canonicalName: '사이드 레터럴 레이즈',
+    movementPlane: '견관절 외전 (Shoulder Abduction Isolation)',
+    muscleInvolvements: Object.freeze([
+      Object.freeze({
+        regionId: 'lateral-deltoid',
+        role: 'primary-target',
+        functionalRoleDescription: '상완골 외전을 주도하는 측면 삼각근 주동',
+      }),
+    ]),
+    torsoSupportDemand: Object.freeze({
+      demandLevel: 'minimal-external-support',
+      description:
+        '단관절 상완 외전 동작으로, 반동 억제를 위한 직립 자세 정렬 외의 축성 척추 하중은 수반하지 않음.',
+      erectorSpinaeContext:
+        '척추기립근은 서 있는 기본 자세 유지 외의 축성 부하 대상이 아니며, 전신 축성 피로와 구별됨.',
+    }),
+    externalSupportOrVariation: Object.freeze({
+      supportType: 'unsupported-free-weight',
+      isChestSupported: false,
+      isReferenceBaselineProfile: true,
+      isVariationExplicitlyVerified: true,
+      variationDistinctionNotes:
+        '기본 운동 사전의 사이드 레터럴 레이즈(lateral-raise) 전용 프로필. 프론트 레이즈나 벤트오버 레터럴 레이즈와 구분되며 통합하지 않음.',
+    }),
+    interpretationNotes:
+      '기본 운동 사전의 사이드 레터럴 레이즈 전용 근육 관여 프로필로, 측면 삼각근(주된 대상)만 연결함. 추천 후보·준비도·가중치 계산에 사용되지 않음.',
+  }),
+
+  // -----------------------------------------------------------------------
+  // Seated Cable Row (시티드 케이블 로우)
+  // -----------------------------------------------------------------------
+  seated_cable_row: Object.freeze({
+    exerciseId: 'seated_cable_row',
+    canonicalName: '시티드 케이블 로우',
+    movementPlane: '좌식 수평 당기기 (Seated Horizontal Pulling)',
+    muscleInvolvements: Object.freeze([
+      Object.freeze({
+        regionId: 'latissimus-dorsi',
+        role: 'primary-target',
+        functionalRoleDescription: '좌식 수평 견인에서 상완 신전 및 내전을 주도하는 광배근 주동',
+      }),
+      Object.freeze({
+        regionId: 'upper-back-scapular',
+        role: 'primary-target',
+        functionalRoleDescription: '견갑골 후인 및 등 중앙 수축을 주도하는 승모근 중부·능형근 주동',
+      }),
+      Object.freeze({
+        regionId: 'biceps-elbow-flexors',
+        role: 'synergist',
+        functionalRoleDescription: '케이블 당기기 중 주관절 굴곡을 보조하는 팔꿈치 굽힘 협력',
+      }),
+    ]),
+    torsoSupportDemand: Object.freeze({
+      demandLevel: 'moderate-dynamic-stabilization',
+      description:
+        '앉은 자세에서 발판 지지와 함께 케이블을 수평으로 당기며, 벤트오버 바벨 로우와 달리 자유 중량 상체 전경 버팀 부하를 수반하지 않음.',
+      erectorSpinaeContext:
+        '좌식 케이블 당기기 맥락으로 벤트오버 바벨 로우의 척추기립근·몸통 지지 근거를 복사하지 않으며, 전신 축성 부하와 명확히 구별됨.',
+    }),
+    externalSupportOrVariation: Object.freeze({
+      supportType: 'machine-guided',
+      isChestSupported: false,
+      isReferenceBaselineProfile: true,
+      isVariationExplicitlyVerified: true,
+      variationDistinctionNotes:
+        '기본 운동 사전의 시티드 케이블 로우(seated-row) 전용 프로필. 벤트오버 바벨 로우 및 체스트 서포티드 로우와 별개로 구분됨.',
+    }),
+    interpretationNotes:
+      '기본 운동 사전의 시티드 케이블 로우 전용 근육 관여 프로필로, 광배근·등 중앙(주된 대상)과 이두·팔꿈치 굽힘(협력)만 연결하며 바벨 로우의 기립근·몸통 지지 근거를 복사하지 않음.',
+  }),
+
+  // -----------------------------------------------------------------------
+  // Calf Raise (카프 레이즈)
+  // -----------------------------------------------------------------------
+  calf_raise: Object.freeze({
+    exerciseId: 'calf_raise',
+    canonicalName: '카프 레이즈',
+    movementPlane: '발목 족저굴곡 (Ankle Plantarflexion Isolation)',
+    muscleInvolvements: Object.freeze([
+      Object.freeze({
+        regionId: 'calves',
+        role: 'primary-target',
+        functionalRoleDescription: '발목 족저굴곡을 주도하는 비복근·가자미근 주동',
+      }),
+    ]),
+    torsoSupportDemand: Object.freeze({
+      demandLevel: 'minimal-external-support',
+      description:
+        '발목 관절 중심의 단관절 족저굴곡 운동으로, 하퇴 후면 국소 자극에 집중되며 체간 굴곡 모멘트 저항이 주된 목적이 아님.',
+      erectorSpinaeContext:
+        '척추기립근을 주요 지지 부하 대상으로 연결하지 않으며, 전신 축성 피로와 구별됨.',
+    }),
+    externalSupportOrVariation: Object.freeze({
+      supportType: 'unknown',
+      isChestSupported: false,
+      isReferenceBaselineProfile: true,
+      isVariationExplicitlyVerified: true,
+      variationDistinctionNotes:
+        '기본 운동 사전의 카프 레이즈(calf-raise-simple) 전용 프로필. 미확인 변형이나 타 하체 종목과 임의로 통합하지 않음.',
+    }),
+    interpretationNotes:
+      '기본 운동 사전의 카프 레이즈 전용 근육 관여 프로필로, 종아리(주된 대상)만 연결함. 추천 후보·준비도·가중치 계산에 사용되지 않음.',
+  }),
 });
 
 // =========================================================================
@@ -600,6 +709,28 @@ const ALIAS_TO_CANONICAL_ID: Readonly<Record<string, string>> = Object.freeze({
   bandpullup: 'band_pull_up',
   밴드_풀업: 'band_pull_up',
   밴드풀업: 'band_pull_up',
+
+  // Side Lateral Raise (strictly scoped to side lateral raise only)
+  lateral_raise: 'lateral_raise',
+  lateralraise: 'lateral_raise',
+  side_lateral_raise: 'lateral_raise',
+  sidelateralraise: 'lateral_raise',
+  사이드_레터럴_레이즈: 'lateral_raise',
+  사이드레터럴레이즈: 'lateral_raise',
+
+  // Seated Cable Row (strictly scoped to dictionary seated-row / 시티드 케이블 로우 only)
+  seated_row: 'seated_cable_row',
+  seated_cable_row: 'seated_cable_row',
+  seatedcablerow: 'seated_cable_row',
+  시티드_케이블_로우: 'seated_cable_row',
+  시티드케이블로우: 'seated_cable_row',
+
+  // Calf Raise (strictly scoped to dictionary calf-raise-simple / 카프 레이즈 only)
+  calf_raise_simple: 'calf_raise',
+  calf_raise: 'calf_raise',
+  calfraise: 'calf_raise',
+  카프_레이즈: 'calf_raise',
+  카프레이즈: 'calf_raise',
 });
 
 // =========================================================================
@@ -637,6 +768,26 @@ export function getExerciseMusculoskeletalProfile(
     const bracketContent = parenMatch[2].trim();
     const combinedContent = `${basePart} ${bracketContent}`.trim();
 
+    // Check if the bracket content is a verified exact bilingual synonym for the exact same canonical profile first
+    // (allows confirmed dictionary entries such as "시티드 케이블 로우 (Seated Cable Row)" without weakening substring variation guards)
+    const normBase = normalizeKey(basePart);
+    const normBracket = normalizeKey(bracketContent);
+    const baseCanonicalId = ALIAS_TO_CANONICAL_ID[normBase];
+    const bracketCanonicalId = ALIAS_TO_CANONICAL_ID[normBracket];
+
+    if (
+      baseCanonicalId &&
+      bracketCanonicalId &&
+      baseCanonicalId === bracketCanonicalId &&
+      CANONICAL_EXERCISE_MUSCULOSKELETAL_PROFILES[baseCanonicalId]
+    ) {
+      // Confirmed exact bilingual synonym match (e.g., "벤치프레스 (Bench Press)", "시티드 케이블 로우 (Seated Cable Row)")
+      return Object.freeze({
+        status: 'supported',
+        profile: CANONICAL_EXERCISE_MUSCULOSKELETAL_PROFILES[baseCanonicalId],
+      });
+    }
+
     // Check if bracket content, base part, or combined string indicates an unconfirmed variation
     const variationMatch =
       findVariationMatch(bracketContent) ||
@@ -652,25 +803,6 @@ export function getExerciseMusculoskeletalProfile(
       });
     }
 
-    // Check if the bracket content is a simple bilingual synonym/translation for the exact same base exercise
-    const normBase = normalizeKey(basePart);
-    const normBracket = normalizeKey(bracketContent);
-    const baseCanonicalId = ALIAS_TO_CANONICAL_ID[normBase];
-    const bracketCanonicalId = ALIAS_TO_CANONICAL_ID[normBracket];
-
-    if (
-      baseCanonicalId &&
-      bracketCanonicalId &&
-      baseCanonicalId === bracketCanonicalId &&
-      CANONICAL_EXERCISE_MUSCULOSKELETAL_PROFILES[baseCanonicalId]
-    ) {
-      // Confirmed exact bilingual synonym match (e.g., "벤치프레스 (Bench Press)", "오버헤드 프레스(Overhead Press)")
-      return Object.freeze({
-        status: 'supported',
-        profile: CANONICAL_EXERCISE_MUSCULOSKELETAL_PROFILES[baseCanonicalId],
-      });
-    }
-
     // If the bracket modifier cannot be verified as an identical bilingual alias,
     // do NOT arbitrarily assume or collapse it into the base lift. Return unsupported.
     return Object.freeze({
@@ -680,7 +812,18 @@ export function getExerciseMusculoskeletalProfile(
     });
   }
 
-  // 2. No parentheses: Guard against unconfirmed variations first
+  // 2. No parentheses: Check exact supported canonical ID or alias first
+  // (exact equality only — never substring — so confirmed dictionary IDs like 'seated-row' work while variations remain quarantined)
+  const normalized = normalizeKey(rawKey);
+  const canonicalId = ALIAS_TO_CANONICAL_ID[normalized];
+  if (canonicalId && CANONICAL_EXERCISE_MUSCULOSKELETAL_PROFILES[canonicalId]) {
+    return Object.freeze({
+      status: 'supported',
+      profile: CANONICAL_EXERCISE_MUSCULOSKELETAL_PROFILES[canonicalId],
+    });
+  }
+
+  // 3. Guard against unconfirmed variations
   const variationMatch = findVariationMatch(rawKey);
   if (variationMatch) {
     return Object.freeze({
@@ -691,20 +834,10 @@ export function getExerciseMusculoskeletalProfile(
     });
   }
 
-  // 3. Match supported canonical ID or aliases
-  const normalized = normalizeKey(rawKey);
-  const canonicalId = ALIAS_TO_CANONICAL_ID[normalized];
-  if (canonicalId && CANONICAL_EXERCISE_MUSCULOSKELETAL_PROFILES[canonicalId]) {
-    return Object.freeze({
-      status: 'supported',
-      profile: CANONICAL_EXERCISE_MUSCULOSKELETAL_PROFILES[canonicalId],
-    });
-  }
-
   // 4. Fallback to explicit unsupported status
   return Object.freeze({
     status: 'unsupported',
     queriedKey: rawKey,
-    reason: `운동 '${rawKey}'은(는) 근골격계 관계표 지원 대상 종목(벤치프레스, OHP, 스쿼트, 데드리프트, 바벨 로우, 러닝, 밴드 풀업)에 포함되지 않은 미지원 운동입니다. 부담 제로(부하 없음)로 해석할 수 없습니다.`,
+    reason: `운동 '${rawKey}'은(는) 근골격계 관계표 지원 대상 종목(벤치프레스, OHP, 스쿼트, 데드리프트, 바벨 로우, 러닝, 밴드 풀업, 사이드 레터럴 레이즈, 시티드 케이블 로우, 카프 레이즈)에 포함되지 않은 미지원 운동입니다. 부담 제로(부하 없음)로 해석할 수 없습니다.`,
   });
 }

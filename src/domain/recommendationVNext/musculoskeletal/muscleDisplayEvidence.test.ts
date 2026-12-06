@@ -54,7 +54,10 @@ export function runMuscleDisplayEvidenceTestSuite(): {
   const defOhp = DEFAULT_EXERCISES.find((e) => e.id === 'overhead-press')!;
   const defTreadmill = DEFAULT_EXERCISES.find((e) => e.id === 'treadmill')!;
   const defRdl = DEFAULT_EXERCISES.find((e) => e.id === 'romanian-deadlift')!;
+  const defInclineDbPress = DEFAULT_EXERCISES.find((e) => e.id === 'incline-dumbbell-press')!;
   const defSeatedRow = DEFAULT_EXERCISES.find((e) => e.id === 'seated-row')!;
+  const defLateralRaise = DEFAULT_EXERCISES.find((e) => e.id === 'lateral-raise')!;
+  const defCalfRaise = DEFAULT_EXERCISES.find((e) => e.id === 'calf-raise-simple')!;
   const defCableFly = DEFAULT_EXERCISES.find((e) => e.id === 'cable-fly')!;
   const defBicepsCurl = DEFAULT_EXERCISES.find((e) => e.id === 'biceps-curl')!;
 
@@ -237,11 +240,11 @@ export function runMuscleDisplayEvidenceTestSuite(): {
         exerciseName: defRdl.name,
       },
       {
-        sourceLogId: 'log-seated-row',
+        sourceLogId: 'log-incline-db-press',
         date: '2026-08-19',
         startTime: '18:00',
-        exerciseId: defSeatedRow.id, // 'seated-row'
-        exerciseName: defSeatedRow.name,
+        exerciseId: defInclineDbPress.id, // 'incline-dumbbell-press'
+        exerciseName: defInclineDbPress.name,
       },
       {
         sourceLogId: 'log-chest-row',
@@ -687,10 +690,10 @@ export function runMuscleDisplayEvidenceTestSuite(): {
           sets: [{ id: 's1', reps: 8, weight: 70, isWarmup: false }],
         },
         {
-          exerciseId: defSeatedRow.id,
-          exerciseName: defSeatedRow.name,
-          category: defSeatedRow.category,
-          sets: [{ id: 's2', reps: 10, weight: 50, isWarmup: false }],
+          exerciseId: defInclineDbPress.id,
+          exerciseName: defInclineDbPress.name,
+          category: defInclineDbPress.category,
+          sets: [{ id: 's2', reps: 10, weight: 24, isWarmup: false }],
         },
       ],
     };
@@ -707,7 +710,7 @@ export function runMuscleDisplayEvidenceTestSuite(): {
       out1.regionMap['latissimus-dorsi'].status === '최근 부하' &&
       out1.regionMap['erector-spinae'].evidence[0]?.role === 'stabilizer' &&
       out1.uninterpretedExercises.length === 1 &&
-      out1.uninterpretedExercises[0].sourceExerciseId === 'seated-row' &&
+      out1.uninterpretedExercises[0].sourceExerciseId === 'incline-dumbbell-press' &&
       out1.uninterpretedExercises[0].category === 'unconfirmed-variation';
 
     const frozenAndDeterministic =
@@ -1472,6 +1475,303 @@ export function runMuscleDisplayEvidenceTestSuite(): {
       'T14: Band Pull-Up links lats (primary-target) & biceps-elbow-flexors (synergist) with interpretableCount=1 and original ID preserved; band-dips, pull-up, lat-pulldown, and ID/name conflicts are rejected',
       positiveOk && rejectionsOk,
       `lats=${lats.status}(${lats.evidence[0]?.role}), biceps=${biceps.status}(${biceps.evidence[0]?.role}), interpretable=${bandPullUpOut.provenanceSummary.interpretableExerciseCount}, rejected=${rejectOut.provenanceSummary.uninterpretedExerciseCount}`
+    );
+  }
+
+  // =========================================================================
+  // T15: Side Lateral Raise, Seated Cable Row, and Calf Raise map cleanly with
+  //      single-record provenance counting and strict exclusion of similar lifts & conflicts
+  // =========================================================================
+  {
+    const defDumbbellRow = DEFAULT_EXERCISES.find((e) => e.id === 'dumbbell-row')!;
+
+    // 1. Side Lateral Raise -> lateral-deltoid (primary-target) only
+    const latRaiseLog: WorkoutLog = {
+      id: 'log-lateral-raise-1',
+      date: '2026-08-19',
+      startTime: '18:00', // 18h ago -> immediate
+      routineName: '어깨',
+      notes: '',
+      exercises: [
+        {
+          exerciseId: defLateralRaise.id, // 'lateral-raise'
+          exerciseName: defLateralRaise.name, // '사이드 레터럴 레이즈 (Side Lateral Raise)'
+          category: defLateralRaise.category,
+          sets: [{ id: 'lr1', weight: 8, reps: 15, isWarmup: false }],
+        },
+      ],
+    };
+    const latRaiseOut = deriveMuscleDisplayEvidence(
+      extractMuscleDisplaySourceExercisesFromLog(latRaiseLog),
+      fixedEvalContext
+    );
+    const latRaiseOk =
+      latRaiseOut.provenanceSummary.interpretableExerciseCount === 1 &&
+      latRaiseOut.provenanceSummary.distinctInterpretableLogCount === 1 &&
+      latRaiseOut.provenanceSummary.uninterpretedExerciseCount === 0 &&
+      latRaiseOut.regionMap['lateral-deltoid'].status === '최근 부하' &&
+      latRaiseOut.regionMap['lateral-deltoid'].evidence.length === 1 &&
+      latRaiseOut.regionMap['lateral-deltoid'].evidence[0].role === 'primary-target' &&
+      latRaiseOut.regionMap['lateral-deltoid'].evidence[0].sourceExerciseId === 'lateral-raise' &&
+      latRaiseOut.regionMap['lateral-deltoid'].evidence[0].canonicalExerciseId === 'lateral_raise' &&
+      latRaiseOut.regionMap['anterior-deltoid'].status === '판단 정보 부족' &&
+      latRaiseOut.regionMap['posterior-deltoid'].status === '판단 정보 부족' &&
+      latRaiseOut.regions
+        .filter((r) => r.regionId !== 'lateral-deltoid')
+        .every((r) => r.status === '판단 정보 부족' && r.evidence.length === 0);
+
+    // 2. Seated Cable Row -> lats (primary), upper-back-scapular (primary), biceps-elbow-flexors (synergist)
+    //    NEVER copies barbell row's erector-spinae / hamstrings / gluteals; counts as 1 interpretable exercise!
+    const seatedRowLog: WorkoutLog = {
+      id: 'log-seated-row-1',
+      date: '2026-08-19',
+      startTime: '18:00',
+      routineName: '등',
+      notes: '',
+      exercises: [
+        {
+          exerciseId: defSeatedRow.id, // 'seated-row'
+          exerciseName: defSeatedRow.name, // '시티드 케이블 로우 (Seated Cable Row)'
+          category: defSeatedRow.category,
+          sets: [{ id: 'sr1', weight: 54, reps: 10, isWarmup: false }],
+        },
+      ],
+    };
+    const seatedRowOut = deriveMuscleDisplayEvidence(
+      extractMuscleDisplaySourceExercisesFromLog(seatedRowLog),
+      fixedEvalContext
+    );
+    const seatedRowOk =
+      seatedRowOut.provenanceSummary.interpretableExerciseCount === 1 &&
+      seatedRowOut.provenanceSummary.distinctInterpretableLogCount === 1 &&
+      seatedRowOut.provenanceSummary.uninterpretedExerciseCount === 0 &&
+      seatedRowOut.regionMap['latissimus-dorsi'].status === '최근 부하' &&
+      seatedRowOut.regionMap['latissimus-dorsi'].evidence[0]?.role === 'primary-target' &&
+      seatedRowOut.regionMap['latissimus-dorsi'].evidence[0]?.sourceExerciseId === 'seated-row' &&
+      seatedRowOut.regionMap['latissimus-dorsi'].evidence[0]?.canonicalExerciseId === 'seated_cable_row' &&
+      seatedRowOut.regionMap['upper-back-scapular'].status === '최근 부하' &&
+      seatedRowOut.regionMap['upper-back-scapular'].evidence[0]?.role === 'primary-target' &&
+      seatedRowOut.regionMap['biceps-elbow-flexors'].status === '최근 부하' &&
+      seatedRowOut.regionMap['biceps-elbow-flexors'].evidence[0]?.role === 'synergist' &&
+      seatedRowOut.regionMap['erector-spinae'].status === '판단 정보 부족' &&
+      seatedRowOut.regionMap['erector-spinae'].evidence.length === 0 &&
+      seatedRowOut.regionMap.hamstrings.status === '판단 정보 부족' &&
+      seatedRowOut.regionMap.gluteals.status === '판단 정보 부족' &&
+      seatedRowOut.regionMap['posterior-deltoid'].status === '판단 정보 부족';
+
+    // 3. Calf Raise -> calves (primary-target) only, using confirmed dictionary ID 'calf-raise-simple'
+    const calfRaiseLog: WorkoutLog = {
+      id: 'log-calf-raise-1',
+      date: '2026-08-19',
+      startTime: '18:00',
+      routineName: '하체',
+      notes: '',
+      exercises: [
+        {
+          exerciseId: defCalfRaise.id, // 'calf-raise-simple'
+          exerciseName: defCalfRaise.name, // '카프 레이즈'
+          category: defCalfRaise.category,
+          sets: [{ id: 'cr1', weight: 40, reps: 15, isWarmup: false }],
+        },
+      ],
+    };
+    const calfRaiseOut = deriveMuscleDisplayEvidence(
+      extractMuscleDisplaySourceExercisesFromLog(calfRaiseLog),
+      fixedEvalContext
+    );
+    const calfRaiseOk =
+      calfRaiseOut.provenanceSummary.interpretableExerciseCount === 1 &&
+      calfRaiseOut.provenanceSummary.distinctInterpretableLogCount === 1 &&
+      calfRaiseOut.provenanceSummary.uninterpretedExerciseCount === 0 &&
+      calfRaiseOut.regionMap.calves.status === '최근 부하' &&
+      calfRaiseOut.regionMap.calves.evidence.length === 1 &&
+      calfRaiseOut.regionMap.calves.evidence[0].role === 'primary-target' &&
+      calfRaiseOut.regionMap.calves.evidence[0].sourceExerciseId === 'calf-raise-simple' &&
+      calfRaiseOut.regionMap.calves.evidence[0].sourceExerciseName === '카프 레이즈' &&
+      calfRaiseOut.regionMap.calves.evidence[0].canonicalExerciseId === 'calf_raise' &&
+      calfRaiseOut.regions
+        .filter((r) => r.regionId !== 'calves')
+        .every((r) => r.status === '판단 정보 부족' && r.evidence.length === 0);
+
+    // 4. Reject similar exercises & ID/name conflicts
+    const rejectLogs: WorkoutLog[] = [
+      {
+        id: 'log-reject-front-raise',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '어깨',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: 'front-raise',
+            exerciseName: '프론트 레이즈',
+            category: 'Shoulders',
+            sets: [{ id: 'fr1', weight: 8, reps: 12, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-bent-over-lateral-raise',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '어깨',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: 'bent-over-lateral-raise',
+            exerciseName: '벤트오버 레터럴 레이즈',
+            category: 'Shoulders',
+            sets: [{ id: 'bolr1', weight: 6, reps: 15, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-lateral-id-bent-over-name',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defLateralRaise.id,
+            exerciseName: '벤트오버 레터럴 레이즈',
+            category: 'Shoulders',
+            sets: [{ id: 'c1', weight: 6, reps: 15, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-barbell-row-id-seated-name',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defBarbellRow.id,
+            exerciseName: defSeatedRow.name,
+            category: 'Back',
+            sets: [{ id: 'c2', weight: 50, reps: 10, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-seated-id-barbell-name',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defSeatedRow.id,
+            exerciseName: defBarbellRow.name,
+            category: 'Back',
+            sets: [{ id: 'c3', weight: 50, reps: 10, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-custom-cable-row-id',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: 'custom-cable-row',
+            exerciseName: defSeatedRow.name,
+            category: 'Back',
+            sets: [{ id: 'c4', weight: 50, reps: 10, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-seated-id-chest-supported-name',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defSeatedRow.id,
+            exerciseName: '체스트 서포티드 로우',
+            category: 'Back',
+            sets: [{ id: 'c5', weight: 50, reps: 10, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-dumbbell-row',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '등',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defDumbbellRow.id,
+            exerciseName: defDumbbellRow.name,
+            category: defDumbbellRow.category,
+            sets: [{ id: 'dr1', weight: 24, reps: 10, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-seated-calf-raise',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '하체',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: 'seated-calf-raise',
+            exerciseName: '시티드 카프 레이즈',
+            category: 'Legs',
+            sets: [{ id: 'scr1', weight: 40, reps: 15, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-custom-calf-id',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: 'custom-calf-1',
+            exerciseName: defCalfRaise.name,
+            category: 'Legs',
+            sets: [{ id: 'c6', weight: 40, reps: 15, isWarmup: false }],
+          },
+        ],
+      },
+    ];
+
+    const rejectOut = deriveMuscleDisplayEvidence(
+      extractMuscleDisplaySourceExercisesFromLogs(rejectLogs),
+      fixedEvalContext
+    );
+    const byLog = new Map(rejectOut.uninterpretedExercises.map((u) => [u.sourceLogId, u.category]));
+
+    const rejectionsOk =
+      rejectOut.provenanceSummary.interpretableExerciseCount === 0 &&
+      rejectOut.provenanceSummary.uninterpretedExerciseCount === 10 &&
+      rejectOut.regions.every((r) => r.status === '판단 정보 부족' && r.evidence.length === 0) &&
+      byLog.get('log-reject-front-raise') === 'unconfirmed-variation' &&
+      byLog.get('log-reject-bent-over-lateral-raise') === 'unsupported' &&
+      byLog.get('log-reject-lateral-id-bent-over-name') === 'id-name-conflict' &&
+      byLog.get('log-reject-barbell-row-id-seated-name') === 'id-name-conflict' &&
+      byLog.get('log-reject-seated-id-barbell-name') === 'id-name-conflict' &&
+      byLog.get('log-reject-custom-cable-row-id') === 'id-name-conflict' &&
+      byLog.get('log-reject-seated-id-chest-supported-name') === 'unconfirmed-variation' &&
+      byLog.get('log-reject-dumbbell-row') === 'unsupported' &&
+      byLog.get('log-reject-seated-calf-raise') === 'unconfirmed-variation' &&
+      byLog.get('log-reject-custom-calf-id') === 'id-name-conflict';
+
+    assert(
+      'T15: Side Lateral Raise, Seated Cable Row (without erector leakage), and Calf Raise map cleanly as 1 record each while similar lifts & conflicts are rejected',
+      latRaiseOk && seatedRowOk && calfRaiseOk && rejectionsOk,
+      `latRaiseOk=${latRaiseOk}, seatedRowOk=${seatedRowOk}, calfRaiseOk=${calfRaiseOk}, rejected=${rejectOut.provenanceSummary.uninterpretedExerciseCount}`
     );
   }
 
