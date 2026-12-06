@@ -542,6 +542,62 @@ export function runMusculoskeletalTestSuite(): {
     `latRaise=${latRaiseById.status}/${latRaiseBilingual.status}, seatedRow=${seatedRowById.status}/${seatedRowBilingual.status}, calfRaise=${calfRaiseById.status}/${calfRaiseKorean.status}, frontRaise=${frontRaiseBlocked.status}, seatedOhp=${seatedOhpStillVariation.status}`
   );
 
+  // 3.10 Leg Extension, Leg Curl, and Triceps Pushdown dedicated profiles & non-expansion
+  const legExtById = getExerciseMusculoskeletalProfile('leg-extension');
+  const legExtBilingual = getExerciseMusculoskeletalProfile('레그 익스텐션 (Leg Extension)');
+  const legCurlById = getExerciseMusculoskeletalProfile('leg-curl');
+  const legCurlBilingual = getExerciseMusculoskeletalProfile('레그 컬 (Leg Curl)');
+  const pushdownById = getExerciseMusculoskeletalProfile('triceps-pushdown');
+  const pushdownBilingual = getExerciseMusculoskeletalProfile('트라이셉스 푸쉬다운 (Triceps Pushdown)');
+
+  const singleLegExtBlocked = getExerciseMusculoskeletalProfile('single-leg-extension');
+  const legPressBlocked = getExerciseMusculoskeletalProfile('leg-press');
+  const seatedLegCurlVariation = getExerciseMusculoskeletalProfile('seated-leg-curl');
+  const lyingLegCurlBlocked = getExerciseMusculoskeletalProfile('lying-leg-curl');
+  const ropePushdownBlocked = getExerciseMusculoskeletalProfile('rope-pushdown');
+  const overheadTricepsBlocked = getExerciseMusculoskeletalProfile('overhead-triceps-extension');
+  const overheadExtBlocked = getExerciseMusculoskeletalProfile('overhead-extension');
+  const bicepsCurlBlocked = getExerciseMusculoskeletalProfile('biceps-curl');
+
+  const nextThreeProfilesOk =
+    legExtById.status === 'supported' &&
+    legExtBilingual.status === 'supported' &&
+    legExtById.profile.exerciseId === 'leg_extension' &&
+    legExtBilingual.profile.exerciseId === 'leg_extension' &&
+    legExtById.profile.muscleInvolvements.length === 1 &&
+    legExtById.profile.muscleInvolvements[0].regionId === 'quadriceps' &&
+    legExtById.profile.muscleInvolvements[0].role === 'primary-target' &&
+    legCurlById.status === 'supported' &&
+    legCurlBilingual.status === 'supported' &&
+    legCurlById.profile.exerciseId === 'leg_curl' &&
+    legCurlBilingual.profile.exerciseId === 'leg_curl' &&
+    legCurlById.profile.muscleInvolvements.length === 1 &&
+    legCurlById.profile.muscleInvolvements[0].regionId === 'hamstrings' &&
+    legCurlById.profile.muscleInvolvements[0].role === 'primary-target' &&
+    pushdownById.status === 'supported' &&
+    pushdownBilingual.status === 'supported' &&
+    pushdownById.profile.exerciseId === 'triceps_pushdown' &&
+    pushdownBilingual.profile.exerciseId === 'triceps_pushdown' &&
+    pushdownById.profile.muscleInvolvements.length === 1 &&
+    pushdownById.profile.muscleInvolvements[0].regionId === 'triceps-brachii' &&
+    pushdownById.profile.muscleInvolvements[0].role === 'primary-target';
+
+  const nextThreeBoundariesOk =
+    singleLegExtBlocked.status === 'unsupported' &&
+    legPressBlocked.status === 'unsupported' &&
+    seatedLegCurlVariation.status === 'unconfirmed-variation' &&
+    lyingLegCurlBlocked.status === 'unsupported' &&
+    ropePushdownBlocked.status === 'unsupported' &&
+    overheadTricepsBlocked.status === 'unsupported' &&
+    overheadExtBlocked.status === 'unsupported' &&
+    bicepsCurlBlocked.status === 'unsupported';
+
+  assert(
+    'LOOKUP-10: Leg Extension, Leg Curl, and Triceps Pushdown resolve strictly to single primary-target muscles while variations & similar lifts stay blocked',
+    nextThreeProfilesOk && nextThreeBoundariesOk,
+    `legExt=${legExtById.status}/${legExtBilingual.status}, legCurl=${legCurlById.status}/${legCurlBilingual.status}, pushdown=${pushdownById.status}/${pushdownBilingual.status}, seatedLegCurl=${seatedLegCurlVariation.status}, ropePushdown=${ropePushdownBlocked.status}`
+  );
+
   const allPassed = results.every((r) => r.passed);
   return { allPassed, results };
 }

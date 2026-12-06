@@ -607,6 +607,89 @@ export function runMuscleDisplayProductionWiringTestSuite(): {
     );
   }
 
+  // =========================================================================
+  // W10: Leg Extension, Leg Curl, and Triceps Pushdown flow through evaluateVNextProduction
+  //      with exact primary-target muscles and zero drift in recommendations/bodyLoad
+  // =========================================================================
+  {
+    const defLegExtension = DEFAULT_EXERCISES.find((e) => e.id === 'leg-extension')!;
+    const defLegCurl = DEFAULT_EXERCISES.find((e) => e.id === 'leg-curl')!;
+    const defTricepsPushdown = DEFAULT_EXERCISES.find((e) => e.id === 'triceps-pushdown')!;
+
+    const isolationSessionLog: WorkoutLog = {
+      id: 'log-prod-three-isolations',
+      date: '2026-08-19',
+      startTime: '18:00', // 18h ago -> immediate
+      routineName: '단관절 보조 세션',
+      notes: '',
+      exercises: [
+        {
+          exerciseId: defLegExtension.id,
+          exerciseName: defLegExtension.name,
+          category: defLegExtension.category,
+          sets: [{ id: 'i1', weight: 50, reps: 12, isWarmup: false }],
+        },
+        {
+          exerciseId: defLegCurl.id,
+          exerciseName: defLegCurl.name,
+          category: defLegCurl.category,
+          sets: [{ id: 'i2', weight: 40, reps: 12, isWarmup: false }],
+        },
+        {
+          exerciseId: defTricepsPushdown.id,
+          exerciseName: defTricepsPushdown.name,
+          category: defTricepsPushdown.category,
+          sets: [{ id: 'i3', weight: 25, reps: 12, isWarmup: false }],
+        },
+      ],
+    };
+
+    const rawBefore = JSON.stringify(isolationSessionLog);
+    const prod = evaluateVNextProduction([isolationSessionLog], evalOptions);
+    const muscle = prod.presentation.muscleDisplayEvidence;
+
+    const baselinePoint: HistoricalEvaluationPoint = Object.freeze({
+      pointId: `prod-eval-${evalOptions.evaluationInstant}`,
+      kind: 'pre-session',
+      evaluationInstant: evalOptions.evaluationInstant,
+      evaluationCalendarDate: evalOptions.calendarDate,
+      evaluationLocalTime: '12:00:00',
+      evaluationTimezone: evalOptions.timezone,
+      hasChronologyUncertainty: false,
+    });
+    const baselineReplay = evaluateSingleHistoricalPoint([isolationSessionLog], baselinePoint);
+    const baselineBodyLoad = mapBodyLoadFromReplayResult(baselineReplay);
+
+    const ok =
+      JSON.stringify(isolationSessionLog) === rawBefore &&
+      muscle !== undefined &&
+      muscle.provenanceSummary.interpretableExerciseCount === 3 &&
+      muscle.provenanceSummary.distinctInterpretableLogCount === 1 &&
+      muscle.provenanceSummary.uninterpretedExerciseCount === 0 &&
+      muscle.regionMap.quadriceps.status === '최근 부하' &&
+      muscle.regionMap.quadriceps.evidence.length === 1 &&
+      muscle.regionMap.quadriceps.evidence[0]?.role === 'primary-target' &&
+      muscle.regionMap.quadriceps.evidence[0]?.sourceExerciseId === 'leg-extension' &&
+      muscle.regionMap.hamstrings.status === '최근 부하' &&
+      muscle.regionMap.hamstrings.evidence.length === 1 &&
+      muscle.regionMap.hamstrings.evidence[0]?.role === 'primary-target' &&
+      muscle.regionMap.hamstrings.evidence[0]?.sourceExerciseId === 'leg-curl' &&
+      muscle.regionMap['triceps-brachii'].status === '최근 부하' &&
+      muscle.regionMap['triceps-brachii'].evidence.length === 1 &&
+      muscle.regionMap['triceps-brachii'].evidence[0]?.role === 'primary-target' &&
+      muscle.regionMap['triceps-brachii'].evidence[0]?.sourceExerciseId === 'triceps-pushdown' &&
+      muscle.regionMap['erector-spinae'].status === '판단 정보 부족' &&
+      muscle.regionMap.gluteals.status === '판단 정보 부족' &&
+      JSON.stringify(prod.decision) === JSON.stringify(baselineReplay.todayDecision) &&
+      JSON.stringify(prod.presentation.bodyLoad) === JSON.stringify(baselineBodyLoad);
+
+    assert(
+      'W10: evaluateVNextProduction maps Leg Extension, Leg Curl, and Triceps Pushdown cleanly with zero recommendation or bodyLoad drift',
+      ok,
+      `interpretable=${muscle?.provenanceSummary.interpretableExerciseCount}, logs=${muscle?.provenanceSummary.distinctInterpretableLogCount}, quads=${muscle?.regionMap.quadriceps.status}, hams=${muscle?.regionMap.hamstrings.status}, triceps=${muscle?.regionMap['triceps-brachii'].status}, mainLift=${prod.presentation.mainLift}`
+    );
+  }
+
   const allPassed = results.every((r) => r.passed);
   return { allPassed, results };
 }

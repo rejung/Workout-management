@@ -1775,6 +1775,279 @@ export function runMuscleDisplayEvidenceTestSuite(): {
     );
   }
 
+  // =========================================================================
+  // T16: Leg Extension, Leg Curl, and Triceps Pushdown map 1 record -> 1 primary-target
+  //      muscle cleanly while rejecting similar variations & ID/name conflicts
+  // =========================================================================
+  {
+    const defLegExtension = DEFAULT_EXERCISES.find((e) => e.id === 'leg-extension')!;
+    const defLegCurl = DEFAULT_EXERCISES.find((e) => e.id === 'leg-curl')!;
+    const defTricepsPushdown = DEFAULT_EXERCISES.find((e) => e.id === 'triceps-pushdown')!;
+    const defLegPress = DEFAULT_EXERCISES.find((e) => e.id === 'leg-press')!;
+    const defOverheadTriceps = DEFAULT_EXERCISES.find((e) => e.id === 'overhead-triceps-extension')!;
+
+    // 1. Leg Extension -> quadriceps (primary-target) only, 1 record counted once
+    const legExtOut = deriveMuscleDisplayEvidence(
+      extractMuscleDisplaySourceExercisesFromLog({
+        id: 'log-leg-extension-1',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '하체',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defLegExtension.id,
+            exerciseName: defLegExtension.name,
+            category: defLegExtension.category,
+            sets: [{ id: 'le1', weight: 50, reps: 12, isWarmup: false }],
+          },
+        ],
+      }),
+      fixedEvalContext
+    );
+    const legExtOk =
+      legExtOut.provenanceSummary.interpretableExerciseCount === 1 &&
+      legExtOut.provenanceSummary.distinctInterpretableLogCount === 1 &&
+      legExtOut.provenanceSummary.uninterpretedExerciseCount === 0 &&
+      legExtOut.regionMap.quadriceps.status === '최근 부하' &&
+      legExtOut.regionMap.quadriceps.evidence.length === 1 &&
+      legExtOut.regionMap.quadriceps.evidence[0].role === 'primary-target' &&
+      legExtOut.regionMap.quadriceps.evidence[0].sourceExerciseId === 'leg-extension' &&
+      legExtOut.regionMap.quadriceps.evidence[0].canonicalExerciseId === 'leg_extension' &&
+      legExtOut.regions
+        .filter((r) => r.regionId !== 'quadriceps')
+        .every((r) => r.status === '판단 정보 부족' && r.evidence.length === 0);
+
+    // 2. Leg Curl -> hamstrings (primary-target) only, 1 record counted once
+    const legCurlOut = deriveMuscleDisplayEvidence(
+      extractMuscleDisplaySourceExercisesFromLog({
+        id: 'log-leg-curl-1',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '하체',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defLegCurl.id,
+            exerciseName: defLegCurl.name,
+            category: defLegCurl.category,
+            sets: [{ id: 'lc1', weight: 40, reps: 12, isWarmup: false }],
+          },
+        ],
+      }),
+      fixedEvalContext
+    );
+    const legCurlOk =
+      legCurlOut.provenanceSummary.interpretableExerciseCount === 1 &&
+      legCurlOut.provenanceSummary.distinctInterpretableLogCount === 1 &&
+      legCurlOut.provenanceSummary.uninterpretedExerciseCount === 0 &&
+      legCurlOut.regionMap.hamstrings.status === '최근 부하' &&
+      legCurlOut.regionMap.hamstrings.evidence.length === 1 &&
+      legCurlOut.regionMap.hamstrings.evidence[0].role === 'primary-target' &&
+      legCurlOut.regionMap.hamstrings.evidence[0].sourceExerciseId === 'leg-curl' &&
+      legCurlOut.regionMap.hamstrings.evidence[0].canonicalExerciseId === 'leg_curl' &&
+      legCurlOut.regions
+        .filter((r) => r.regionId !== 'hamstrings')
+        .every((r) => r.status === '판단 정보 부족' && r.evidence.length === 0);
+
+    // 3. Triceps Pushdown -> triceps-brachii (primary-target) only, 1 record counted once
+    const pushdownOut = deriveMuscleDisplayEvidence(
+      extractMuscleDisplaySourceExercisesFromLog({
+        id: 'log-triceps-pushdown-1',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '팔',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defTricepsPushdown.id,
+            exerciseName: defTricepsPushdown.name,
+            category: defTricepsPushdown.category,
+            sets: [{ id: 'tp1', weight: 25, reps: 12, isWarmup: false }],
+          },
+        ],
+      }),
+      fixedEvalContext
+    );
+    const pushdownOk =
+      pushdownOut.provenanceSummary.interpretableExerciseCount === 1 &&
+      pushdownOut.provenanceSummary.distinctInterpretableLogCount === 1 &&
+      pushdownOut.provenanceSummary.uninterpretedExerciseCount === 0 &&
+      pushdownOut.regionMap['triceps-brachii'].status === '최근 부하' &&
+      pushdownOut.regionMap['triceps-brachii'].evidence.length === 1 &&
+      pushdownOut.regionMap['triceps-brachii'].evidence[0].role === 'primary-target' &&
+      pushdownOut.regionMap['triceps-brachii'].evidence[0].sourceExerciseId === 'triceps-pushdown' &&
+      pushdownOut.regionMap['triceps-brachii'].evidence[0].canonicalExerciseId === 'triceps_pushdown' &&
+      pushdownOut.regions
+        .filter((r) => r.regionId !== 'triceps-brachii')
+        .every((r) => r.status === '판단 정보 부족' && r.evidence.length === 0);
+
+    // 4. Reject similar variations & ID/name conflicts
+    const rejectLogs: WorkoutLog[] = [
+      {
+        id: 'log-reject-single-leg-ext',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '하체',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: 'single-leg-extension',
+            exerciseName: '원레그 익스텐션',
+            category: 'Legs',
+            sets: [{ id: 'r1', weight: 25, reps: 12, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-leg-press',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '하체',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defLegPress.id,
+            exerciseName: defLegPress.name,
+            category: defLegPress.category,
+            sets: [{ id: 'r2', weight: 120, reps: 10, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-seated-leg-curl',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '하체',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: 'seated-leg-curl',
+            exerciseName: '시티드 레그 컬',
+            category: 'Legs',
+            sets: [{ id: 'r3', weight: 40, reps: 12, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-lying-leg-curl',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '하체',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: 'lying-leg-curl',
+            exerciseName: '라잉 레그 컬',
+            category: 'Legs',
+            sets: [{ id: 'r4', weight: 35, reps: 12, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-rope-pushdown',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '팔',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: 'rope-pushdown',
+            exerciseName: '로프 푸쉬다운',
+            category: 'Arms',
+            sets: [{ id: 'r5', weight: 20, reps: 12, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-conflict-leg-ext-id-curl-name',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defLegExtension.id,
+            exerciseName: defLegCurl.name,
+            category: 'Legs',
+            sets: [{ id: 'r6', weight: 40, reps: 12, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-conflict-custom-ext-id',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: 'custom-leg-ext',
+            exerciseName: defLegExtension.name,
+            category: 'Legs',
+            sets: [{ id: 'r7', weight: 50, reps: 12, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-conflict-overhead-id-pushdown-name',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defOverheadTriceps.id,
+            exerciseName: defTricepsPushdown.name,
+            category: 'Arms',
+            sets: [{ id: 'r8', weight: 20, reps: 12, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-conflict-pushdown-id-modifier-name',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defTricepsPushdown.id,
+            exerciseName: '트라이셉스 푸쉬다운 (원암)',
+            category: 'Arms',
+            sets: [{ id: 'r9', weight: 15, reps: 12, isWarmup: false }],
+          },
+        ],
+      },
+    ];
+
+    const rejectOut = deriveMuscleDisplayEvidence(
+      extractMuscleDisplaySourceExercisesFromLogs(rejectLogs),
+      fixedEvalContext
+    );
+    const byLog = new Map(rejectOut.uninterpretedExercises.map((u) => [u.sourceLogId, u.category]));
+
+    const rejectionsOk =
+      rejectOut.provenanceSummary.interpretableExerciseCount === 0 &&
+      rejectOut.provenanceSummary.uninterpretedExerciseCount === 9 &&
+      rejectOut.regions.every((r) => r.status === '판단 정보 부족' && r.evidence.length === 0) &&
+      byLog.get('log-reject-single-leg-ext') === 'unsupported' &&
+      byLog.get('log-reject-leg-press') === 'unsupported' &&
+      byLog.get('log-reject-seated-leg-curl') === 'unconfirmed-variation' &&
+      byLog.get('log-reject-lying-leg-curl') === 'unsupported' &&
+      byLog.get('log-reject-rope-pushdown') === 'unsupported' &&
+      byLog.get('log-reject-conflict-leg-ext-id-curl-name') === 'id-name-conflict' &&
+      byLog.get('log-reject-conflict-custom-ext-id') === 'id-name-conflict' &&
+      byLog.get('log-reject-conflict-overhead-id-pushdown-name') === 'id-name-conflict' &&
+      byLog.get('log-reject-conflict-pushdown-id-modifier-name') === 'id-name-conflict';
+
+    assert(
+      'T16: Leg Extension, Leg Curl, and Triceps Pushdown map 1 record each to their exact primary-target muscle while rejecting variations & ID/name conflicts',
+      legExtOk && legCurlOk && pushdownOk && rejectionsOk,
+      `legExtOk=${legExtOk}, legCurlOk=${legCurlOk}, pushdownOk=${pushdownOk}, rejected=${rejectOut.provenanceSummary.uninterpretedExerciseCount}`
+    );
+  }
+
   const allPassed = results.every((r) => r.passed);
   return { allPassed, results };
 }

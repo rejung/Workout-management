@@ -513,6 +513,105 @@ export const CANONICAL_EXERCISE_MUSCULOSKELETAL_PROFILES: Readonly<
     interpretationNotes:
       '기본 운동 사전의 카프 레이즈 전용 근육 관여 프로필로, 종아리(주된 대상)만 연결함. 추천 후보·준비도·가중치 계산에 사용되지 않음.',
   }),
+
+  // -----------------------------------------------------------------------
+  // Leg Extension (레그 익스텐션)
+  // -----------------------------------------------------------------------
+  leg_extension: Object.freeze({
+    exerciseId: 'leg_extension',
+    canonicalName: '레그 익스텐션',
+    movementPlane: '좌식 슬관절 신전 (Seated Knee Extension Isolation)',
+    muscleInvolvements: Object.freeze([
+      Object.freeze({
+        regionId: 'quadriceps',
+        role: 'primary-target',
+        functionalRoleDescription: '머신 좌식 단관절 슬관절 신전을 주도하는 대퇴사두근 주동',
+      }),
+    ]),
+    torsoSupportDemand: Object.freeze({
+      demandLevel: 'minimal-external-support',
+      description:
+        '등받이가 있는 좌식 머신 단관절 동작으로, 체간이 시트에 지지되어 척추 축성 부하나 별도 몸통 버팀 요구를 수반하지 않음.',
+      erectorSpinaeContext:
+        '척추기립근을 관여 근육으로 연결하지 않으며, 전신 축성 피로와 명확히 구별됨.',
+    }),
+    externalSupportOrVariation: Object.freeze({
+      supportType: 'machine-guided',
+      isChestSupported: false,
+      isReferenceBaselineProfile: true,
+      isVariationExplicitlyVerified: true,
+      variationDistinctionNotes:
+        '기본 운동 사전의 레그 익스텐션(leg-extension) 전용 프로필. 원레그 변형이나 레그프레스 등 타 하체 종목과 임의로 통합하지 않음.',
+    }),
+    interpretationNotes:
+      '기본 운동 사전의 레그 익스텐션 전용 근육 관여 프로필로, 대퇴사두근(주된 대상)만 연결함. 추천 후보·준비도·가중치 계산에 사용되지 않음.',
+  }),
+
+  // -----------------------------------------------------------------------
+  // Leg Curl (레그 컬)
+  // -----------------------------------------------------------------------
+  leg_curl: Object.freeze({
+    exerciseId: 'leg_curl',
+    canonicalName: '레그 컬',
+    movementPlane: '머신 슬관절 굴곡 (Machine Knee Flexion Isolation)',
+    muscleInvolvements: Object.freeze([
+      Object.freeze({
+        regionId: 'hamstrings',
+        role: 'primary-target',
+        functionalRoleDescription: '머신 단관절 슬관절 굴곡을 주도하는 햄스트링 주동',
+      }),
+    ]),
+    torsoSupportDemand: Object.freeze({
+      demandLevel: 'minimal-external-support',
+      description:
+        '패드 지지 머신에서 수행하는 단관절 슬관절 굴곡 동작으로, 고관절 힌지나 척추 축성 지지 부하를 수반하지 않음.',
+      erectorSpinaeContext:
+        '척추기립근을 관여 근육으로 연결하지 않으며, 힌지 계열 리프트의 척추 지지 맥락과 구별됨.',
+    }),
+    externalSupportOrVariation: Object.freeze({
+      supportType: 'machine-guided',
+      isChestSupported: false,
+      isReferenceBaselineProfile: true,
+      isVariationExplicitlyVerified: true,
+      variationDistinctionNotes:
+        '기본 운동 사전의 레그 컬(leg-curl) 전용 프로필. 시티드/라잉 별도 변형이나 노르딕 컬과 임의로 통합하지 않음.',
+    }),
+    interpretationNotes:
+      '기본 운동 사전의 레그 컬 전용 근육 관여 프로필로, 햄스트링(주된 대상)만 연결함. 추천 후보·준비도·가중치 계산에 사용되지 않음.',
+  }),
+
+  // -----------------------------------------------------------------------
+  // Triceps Pushdown (트라이셉스 푸쉬다운)
+  // -----------------------------------------------------------------------
+  triceps_pushdown: Object.freeze({
+    exerciseId: 'triceps_pushdown',
+    canonicalName: '트라이셉스 푸쉬다운',
+    movementPlane: '케이블 주관절 신전 (Cable Elbow Extension Isolation)',
+    muscleInvolvements: Object.freeze([
+      Object.freeze({
+        regionId: 'triceps-brachii',
+        role: 'primary-target',
+        functionalRoleDescription: '케이블 고정 궤적 주관절 신전을 주도하는 삼두근 주동',
+      }),
+    ]),
+    torsoSupportDemand: Object.freeze({
+      demandLevel: 'minimal-external-support',
+      description:
+        '케이블 단관절 주관절 신전 동작으로, 직립 균형 유지 외의 척추 축성 하중이나 몸통 지지 부하를 수반하지 않음.',
+      erectorSpinaeContext:
+        '척추기립근을 관여 근육으로 연결하지 않으며, 전신 축성 피로와 명확히 구별됨.',
+    }),
+    externalSupportOrVariation: Object.freeze({
+      supportType: 'machine-guided',
+      isChestSupported: false,
+      isReferenceBaselineProfile: true,
+      isVariationExplicitlyVerified: true,
+      variationDistinctionNotes:
+        '기본 운동 사전의 트라이셉스 푸쉬다운(triceps-pushdown) 전용 프로필. 오버헤드 익스텐션이나 로프 변형 별칭으로 확장하지 않음.',
+    }),
+    interpretationNotes:
+      '기본 운동 사전의 트라이셉스 푸쉬다운 전용 근육 관여 프로필로, 삼두근(주된 대상)만 연결함. 추천 후보·준비도·가중치 계산에 사용되지 않음.',
+  }),
 });
 
 // =========================================================================
@@ -731,6 +830,24 @@ const ALIAS_TO_CANONICAL_ID: Readonly<Record<string, string>> = Object.freeze({
   calfraise: 'calf_raise',
   카프_레이즈: 'calf_raise',
   카프레이즈: 'calf_raise',
+
+  // Leg Extension (strictly scoped to dictionary leg-extension / 레그 익스텐션 only)
+  leg_extension: 'leg_extension',
+  legextension: 'leg_extension',
+  레그_익스텐션: 'leg_extension',
+  레그익스텐션: 'leg_extension',
+
+  // Leg Curl (strictly scoped to dictionary leg-curl / 레그 컬 only)
+  leg_curl: 'leg_curl',
+  legcurl: 'leg_curl',
+  레그_컬: 'leg_curl',
+  레그컬: 'leg_curl',
+
+  // Triceps Pushdown (strictly scoped to dictionary triceps-pushdown / 트라이셉스 푸쉬다운 only)
+  triceps_pushdown: 'triceps_pushdown',
+  tricepspushdown: 'triceps_pushdown',
+  트라이셉스_푸쉬다운: 'triceps_pushdown',
+  트라이셉스푸쉬다운: 'triceps_pushdown',
 });
 
 // =========================================================================
@@ -838,6 +955,6 @@ export function getExerciseMusculoskeletalProfile(
   return Object.freeze({
     status: 'unsupported',
     queriedKey: rawKey,
-    reason: `운동 '${rawKey}'은(는) 근골격계 관계표 지원 대상 종목(벤치프레스, OHP, 스쿼트, 데드리프트, 바벨 로우, 러닝, 밴드 풀업, 사이드 레터럴 레이즈, 시티드 케이블 로우, 카프 레이즈)에 포함되지 않은 미지원 운동입니다. 부담 제로(부하 없음)로 해석할 수 없습니다.`,
+    reason: `운동 '${rawKey}'은(는) 근골격계 관계표 지원 대상 종목(벤치프레스, OHP, 스쿼트, 데드리프트, 바벨 로우, 러닝, 밴드 풀업, 사이드 레터럴 레이즈, 시티드 케이블 로우, 카프 레이즈, 레그 익스텐션, 레그 컬, 트라이셉스 푸쉬다운)에 포함되지 않은 미지원 운동입니다. 부담 제로(부하 없음)로 해석할 수 없습니다.`,
   });
 }
