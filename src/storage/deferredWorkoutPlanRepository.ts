@@ -297,6 +297,19 @@ export const deferredWorkoutPlanRepository = {
   },
 };
 
+export function getActiveDeferredPlan(
+  planState: DeferredPlanViewState
+): DeferredWorkoutPlan | null {
+  return planState.status === 'deferred-today' || planState.status === 'planned-today'
+    ? planState.plan
+    : null;
+}
+
+export function getStartWorkoutButtonLabel(planState: DeferredPlanViewState): string {
+  const activePlan = getActiveDeferredPlan(planState);
+  return activePlan ? `${activePlan.liftName} 시작` : '운동 시작';
+}
+
 export interface ExecuteStartWithPlanOptions {
   readonly recommendation: RecommendationResult;
   readonly planState: DeferredPlanViewState;
@@ -321,14 +334,13 @@ export function executeRecommendedWorkoutStart({
     return false;
   }
 
-  const hasActivePlan =
-    planState.status === 'deferred-today' || planState.status === 'planned-today';
-  const routineId = hasActivePlan
-    ? planState.plan.routineId
+  const activePlan = getActiveDeferredPlan(planState);
+  const routineId = activePlan
+    ? activePlan.routineId
     : (resolveRecommendationWorkoutTarget(recommendation)?.routineId ?? '');
 
   const clearIfActive = () => {
-    if (hasActivePlan) {
+    if (activePlan) {
       deferredWorkoutPlanRepository.clearPlan();
       onPlanCleared?.();
     }

@@ -11,6 +11,7 @@ import {
   deferredWorkoutPlanRepository,
   resolveDeferredPlanViewState,
   executeRecommendedWorkoutStart,
+  getStartWorkoutButtonLabel,
   DeferredPlanViewState,
   DeferredWorkoutPlan,
   StartWorkoutHandler,
@@ -86,6 +87,7 @@ export function RecommendedWorkoutCard({
 
   const isDeferredToday = planState.status === 'deferred-today';
   const isPlannedToday = planState.status === 'planned-today';
+  const startButtonLabel = getStartWorkoutButtonLabel(planState);
 
   // Accordion state
   const [showReasons, setShowReasons] = useState(defaultExpanded);
@@ -431,7 +433,7 @@ export function RecommendedWorkoutCard({
             onClick={handleStart}
             className="flex items-center gap-1.5 text-xs font-bold px-4 py-2.5 rounded-xl transition-all cursor-pointer bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/15 hover:shadow-indigo-600/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
           >
-            <span>운동 시작</span>
+            <span>{startButtonLabel}</span>
             <ChevronRight className="w-3.5 h-3.5 font-bold" />
           </motion.button>
         </div>

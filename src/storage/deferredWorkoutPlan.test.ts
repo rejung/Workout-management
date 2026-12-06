@@ -183,18 +183,21 @@ async function runDeferredWorkoutPlanTests() {
       deferIdx !== -1 &&
       startIdx !== -1 &&
       deferIdx < startIdx &&
+      freshCardHtml.includes('운동 시작') &&
       deferredCardHtml.includes('내일로 미룸') &&
       deferredCardHtml.includes('내일 계획 · 스쿼트') &&
       deferredCardHtml.includes('예상 다음 세션') &&
       deferredCardHtml.includes('바벨 로우') &&
-      deferredCardHtml.includes('운동 시작') &&
+      deferredCardHtml.includes('스쿼트 시작') &&
+      !deferredCardHtml.includes('>운동 시작<') &&
       !restCardHtml.includes('내일로 미루기') &&
-      !restCardHtml.includes('운동 시작');
+      !restCardHtml.includes('운동 시작') &&
+      !restCardHtml.includes('스쿼트 시작');
 
     assert(
-      'P04: Card places [내일로 미루기] left of [운동 시작], separates "내일 계획 · 스쿼트" from "예상 다음 세션 (바벨 로우)", and hides CTAs on Rest',
+      'P04: Card places [내일로 미루기] left of [운동 시작], switches CTA to [스쿼트 시작] on deferred day, separates "내일 계획 · 스쿼트" from "예상 다음 세션 (바벨 로우)", and hides CTAs on Rest',
       ok,
-      `deferIdx=${deferIdx}, startIdx=${startIdx}, hasDeferredBadge=${deferredCardHtml.includes('내일로 미룸')}`
+      `deferIdx=${deferIdx}, startIdx=${startIdx}, hasSquatStart=${deferredCardHtml.includes('스쿼트 시작')}`
     );
   }
 
@@ -319,7 +322,14 @@ async function runDeferredWorkoutPlanTests() {
       })
     );
 
-    // Next day with Rest recommendation: existing start condition blocks start and keeps plan
+    // Next day with Rest recommendation: existing start condition hides button & blocks start
+    const nextDayRestHtml = renderToStaticMarkup(
+      React.createElement(RecommendedWorkoutCard, {
+        nextRecommendation: restRec,
+        currentDate: '2026-08-20',
+        deferredPlanState: nextDayState,
+      })
+    );
     let restStartCalled = false;
     const restStartRes = executeRecommendedWorkoutStart({
       recommendation: restRec,
@@ -331,7 +341,7 @@ async function runDeferredWorkoutPlanTests() {
     });
     const afterRestAttempt = deferredWorkoutPlanRepository.getPlanState('2026-08-20');
 
-    // Day after plannedForDate (2026-08-21) -> expired, excluded from active plan
+    // Day after plannedForDate (2026-08-21) -> expired, excluded from active plan, button returns to '운동 시작'
     const expiredState = deferredWorkoutPlanRepository.getPlanState('2026-08-21');
     const expiredCardHtml = renderToStaticMarkup(
       React.createElement(RecommendedWorkoutCard, {
@@ -341,7 +351,7 @@ async function runDeferredWorkoutPlanTests() {
       })
     );
 
-    // Next day normal start clears plan
+    // Next day normal start when today's rec is 바벨 로우 & stored plan is 스쿼트 -> displays [스쿼트 시작] & passes routine-squat
     let nextDayStartedRoutine = '';
     const nextDayStartRes = executeRecommendedWorkoutStart({
       recommendation: { ...squatRec, mainLift: '바벨 로우' },
@@ -358,20 +368,27 @@ async function runDeferredWorkoutPlanTests() {
       nextDayState.plan.liftName === '스쿼트' &&
       nextDayHtml.includes('오늘 계획 · 어제 미룬 운동') &&
       nextDayHtml.includes('스쿼트') &&
+      nextDayHtml.includes('스쿼트 시작') &&
+      !nextDayHtml.includes('>운동 시작<') &&
+      !nextDayHtml.includes('바벨 로우 시작') &&
+      !nextDayRestHtml.includes('스쿼트 시작') &&
+      !nextDayRestHtml.includes('운동 시작') &&
       restStartRes === false &&
       !restStartCalled &&
       afterRestAttempt.status === 'planned-today' &&
       expiredState.status === 'none' &&
       !expiredCardHtml.includes('오늘 계획 · 어제 미룬 운동') &&
       !expiredCardHtml.includes('내일 계획 ·') &&
+      expiredCardHtml.includes('운동 시작') &&
+      !expiredCardHtml.includes('스쿼트 시작') &&
       nextDayStartRes === true &&
       nextDayStartedRoutine === 'routine-squat' &&
       afterNextDayStart.status === 'none';
 
     assert(
-      'P06: Date transition shows "오늘 계획 · 어제 미룬 운동" on Day T+1, respects Rest start gate, clears on valid start, and excludes plan on Day T+2',
+      'P06: Date transition shows "오늘 계획 · 어제 미룬 운동" and [스쿼트 시작] when today rec is 바벨 로우, passes routine-squat, hides CTA on Rest, and restores [운동 시작] on Day T+2',
       ok,
-      `nextDay=${nextDayState.status}, restBlocked=${!restStartCalled}, expired=${expiredState.status}, started=${nextDayStartedRoutine}`
+      `nextDay=${nextDayState.status}, hasSquatStart=${nextDayHtml.includes('스쿼트 시작')}, restBlocked=${!restStartCalled}, expired=${expiredState.status}, started=${nextDayStartedRoutine}`
     );
   }
 
