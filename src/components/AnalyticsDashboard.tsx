@@ -98,7 +98,7 @@ interface AnalyticsDashboardProps {
   logs: WorkoutLog[];
   exercises: Exercise[];
   weightLogs?: WeightLog[];
-  onStartWorkout?: (routineId: string) => void;
+  onStartWorkout?: (routineId: string) => boolean | void | Promise<boolean | void>;
   onEditGoalClick?: () => void;
   onRecordWeightClick?: () => void;
   onViewAllLogs?: () => void;

@@ -315,7 +315,7 @@ export function runMusculoskeletalTestSuite(): {
 
   // 3.3 Unsupported exercises do NOT return empty lists or zero burden
   const unsupported1 = getExerciseMusculoskeletalProfile('bicep_curl');
-  const unsupported2 = getExerciseMusculoskeletalProfile('lat_pulldown');
+  const unsupported2 = getExerciseMusculoskeletalProfile('face_pull');
   const unsupported3 = getExerciseMusculoskeletalProfile('completely_unknown_xyz');
   assert(
     'LOOKUP-03: Unsupported exercises return explicit unsupported status (not empty list/zero burden)',
@@ -446,9 +446,8 @@ export function runMusculoskeletalTestSuite(): {
   // 3.8 Band Pull-Up dedicated profile and strict non-expansion boundary
   const bandPullUpById = getExerciseMusculoskeletalProfile('band-pull-up');
   const bandPullUpBilingual = getExerciseMusculoskeletalProfile('밴드 풀업 (Band Pull-Up)');
-  const pullUpUnsupported = getExerciseMusculoskeletalProfile('pull-up');
-  const pullUpNameUnsupported = getExerciseMusculoskeletalProfile('풀업 (Pull-Up)');
-  const latPulldownUnsupported = getExerciseMusculoskeletalProfile('lat-pulldown');
+  const chinUpUnsupported = getExerciseMusculoskeletalProfile('chin-up');
+  const wideGripPullUpUnsupported = getExerciseMusculoskeletalProfile('wide-grip-pull-up');
   const bandDipsIdUnsupported = getExerciseMusculoskeletalProfile('band-dips');
   const bandDipsNameUnsupported = getExerciseMusculoskeletalProfile('밴드 딥스 (Band Dips)');
 
@@ -466,16 +465,15 @@ export function runMusculoskeletalTestSuite(): {
     );
 
   const nonExpandedAllUnsupported =
-    pullUpUnsupported.status === 'unsupported' &&
-    pullUpNameUnsupported.status === 'unsupported' &&
-    latPulldownUnsupported.status === 'unsupported' &&
+    chinUpUnsupported.status === 'unsupported' &&
+    wideGripPullUpUnsupported.status === 'unsupported' &&
     bandDipsIdUnsupported.status === 'unsupported' &&
     bandDipsNameUnsupported.status === 'unsupported';
 
   assert(
-    'LOOKUP-08: Band Pull-Up maps strictly to latissimus-dorsi (primary-target) and biceps-elbow-flexors (synergist) without expanding to pull-up, lat-pulldown, or band-dips',
+    'LOOKUP-08: Band Pull-Up maps strictly to latissimus-dorsi (primary-target) and biceps-elbow-flexors (synergist) without expanding to chin-up, grip variants, or band-dips',
     bandPullUpProfileOk && nonExpandedAllUnsupported,
-    `bandPullUp=${bandPullUpById.status}/${bandPullUpBilingual.status}, pullUp=${pullUpUnsupported.status}, latPulldown=${latPulldownUnsupported.status}, bandDips=${bandDipsIdUnsupported.status}`
+    `bandPullUp=${bandPullUpById.status}/${bandPullUpBilingual.status}, chinUp=${chinUpUnsupported.status}, wideGrip=${wideGripPullUpUnsupported.status}, bandDips=${bandDipsIdUnsupported.status}`
   );
 
   // 3.9 Side Lateral Raise, Seated Cable Row, and Calf Raise dedicated profiles & non-expansion
@@ -557,7 +555,7 @@ export function runMusculoskeletalTestSuite(): {
   const ropePushdownBlocked = getExerciseMusculoskeletalProfile('rope-pushdown');
   const overheadTricepsBlocked = getExerciseMusculoskeletalProfile('overhead-triceps-extension');
   const overheadExtBlocked = getExerciseMusculoskeletalProfile('overhead-extension');
-  const bicepsCurlBlocked = getExerciseMusculoskeletalProfile('biceps-curl');
+  const cableCurlBlocked = getExerciseMusculoskeletalProfile('cable-curl');
 
   const nextThreeProfilesOk =
     legExtById.status === 'supported' &&
@@ -590,12 +588,120 @@ export function runMusculoskeletalTestSuite(): {
     ropePushdownBlocked.status === 'unsupported' &&
     overheadTricepsBlocked.status === 'unsupported' &&
     overheadExtBlocked.status === 'unsupported' &&
-    bicepsCurlBlocked.status === 'unsupported';
+    cableCurlBlocked.status === 'unsupported';
 
   assert(
     'LOOKUP-10: Leg Extension, Leg Curl, and Triceps Pushdown resolve strictly to single primary-target muscles while variations & similar lifts stay blocked',
     nextThreeProfilesOk && nextThreeBoundariesOk,
     `legExt=${legExtById.status}/${legExtBilingual.status}, legCurl=${legCurlById.status}/${legCurlBilingual.status}, pushdown=${pushdownById.status}/${pushdownBilingual.status}, seatedLegCurl=${seatedLegCurlVariation.status}, ropePushdown=${ropePushdownBlocked.status}`
+  );
+
+  // 3.11 Chest Fly, Biceps Curl, and Dumbbell Hammer Curl dedicated profiles & non-expansion
+  const chestFlyById = getExerciseMusculoskeletalProfile('chest-fly');
+  const chestFlyBilingual = getExerciseMusculoskeletalProfile('펙덱 플라이 (Chest Fly)');
+  const bicepsCurlById = getExerciseMusculoskeletalProfile('biceps-curl');
+  const bicepsCurlBilingual = getExerciseMusculoskeletalProfile('바벨 컬 (Biceps Curl)');
+  const hammerCurlById = getExerciseMusculoskeletalProfile('dumbbell-hammer-curl');
+  const hammerCurlBilingual = getExerciseMusculoskeletalProfile('해머 컬 (Hammer Curl)');
+
+  const cableFlyIdBlocked = getExerciseMusculoskeletalProfile('cable-fly');
+  const cableFlyKorBlocked = getExerciseMusculoskeletalProfile('케이블 플라이');
+  const cableFlyMismatchBlocked = getExerciseMusculoskeletalProfile('케이블 플라이 (Chest Fly)');
+  const dumbbellFlyBlocked = getExerciseMusculoskeletalProfile('dumbbell-fly');
+  const dumbbellCurlBlocked = getExerciseMusculoskeletalProfile('dumbbell-curl');
+  const preacherCurlBlocked = getExerciseMusculoskeletalProfile('preacher-curl');
+  const cableHammerCurlBlocked = getExerciseMusculoskeletalProfile('cable-hammer-curl');
+  const seatedHammerCurlVariation = getExerciseMusculoskeletalProfile('seated-hammer-curl');
+  const inclineHammerCurlVariation = getExerciseMusculoskeletalProfile('incline-hammer-curl');
+
+  const flyAndCurlProfilesOk =
+    chestFlyById.status === 'supported' &&
+    chestFlyBilingual.status === 'supported' &&
+    chestFlyById.profile.exerciseId === 'chest_fly' &&
+    chestFlyBilingual.profile.exerciseId === 'chest_fly' &&
+    chestFlyById.profile.muscleInvolvements.length === 1 &&
+    chestFlyById.profile.muscleInvolvements[0].regionId === 'pectoralis-major' &&
+    chestFlyById.profile.muscleInvolvements[0].role === 'primary-target' &&
+    bicepsCurlById.status === 'supported' &&
+    bicepsCurlBilingual.status === 'supported' &&
+    bicepsCurlById.profile.exerciseId === 'biceps_curl' &&
+    bicepsCurlBilingual.profile.exerciseId === 'biceps_curl' &&
+    bicepsCurlById.profile.muscleInvolvements.length === 1 &&
+    bicepsCurlById.profile.muscleInvolvements[0].regionId === 'biceps-elbow-flexors' &&
+    bicepsCurlById.profile.muscleInvolvements[0].role === 'primary-target' &&
+    hammerCurlById.status === 'supported' &&
+    hammerCurlBilingual.status === 'supported' &&
+    hammerCurlById.profile.exerciseId === 'dumbbell_hammer_curl' &&
+    hammerCurlBilingual.profile.exerciseId === 'dumbbell_hammer_curl' &&
+    hammerCurlById.profile !== bicepsCurlById.profile &&
+    hammerCurlById.profile.muscleInvolvements.length === 1 &&
+    hammerCurlById.profile.muscleInvolvements[0].regionId === 'biceps-elbow-flexors' &&
+    hammerCurlById.profile.muscleInvolvements[0].role === 'primary-target';
+
+  const flyAndCurlBoundariesOk =
+    cableFlyIdBlocked.status === 'unsupported' &&
+    cableFlyKorBlocked.status === 'unsupported' &&
+    cableFlyMismatchBlocked.status === 'unsupported' &&
+    dumbbellFlyBlocked.status === 'unsupported' &&
+    dumbbellCurlBlocked.status === 'unsupported' &&
+    preacherCurlBlocked.status === 'unsupported' &&
+    cableHammerCurlBlocked.status === 'unsupported' &&
+    seatedHammerCurlVariation.status === 'unconfirmed-variation' &&
+    inclineHammerCurlVariation.status === 'unconfirmed-variation';
+
+  assert(
+    'LOOKUP-11: Chest Fly, Biceps Curl, and Dumbbell Hammer Curl resolve to distinct single-muscle primary-target profiles while cable-fly and curl/fly variations stay blocked',
+    flyAndCurlProfilesOk && flyAndCurlBoundariesOk,
+    `chestFly=${chestFlyById.status}/${chestFlyBilingual.status}, bicepsCurl=${bicepsCurlById.status}/${bicepsCurlBilingual.status}, hammerCurl=${hammerCurlById.status}/${hammerCurlBilingual.status}, cableFly=${cableFlyIdBlocked.status}/${cableFlyKorBlocked.status}, seatedHammer=${seatedHammerCurlVariation.status}`
+  );
+
+  // 3.12 Pull-Up and Lat Pulldown dedicated profiles, Band Pull-Up preservation, and grip-variation boundaries
+  const pullUpById = getExerciseMusculoskeletalProfile('pull-up');
+  const pullUpBilingual = getExerciseMusculoskeletalProfile('풀업 (Pull-Up)');
+  const latPulldownById = getExerciseMusculoskeletalProfile('lat-pulldown');
+  const latPulldownBilingual = getExerciseMusculoskeletalProfile('랫 풀 다운 (Lat Pulldown)');
+
+  const chinUpKorBlocked = getExerciseMusculoskeletalProfile('친업');
+  const wideGripPullUpKorBlocked = getExerciseMusculoskeletalProfile('풀업 (와이드 그립)');
+  const neutralGripPullUpBlocked = getExerciseMusculoskeletalProfile('neutral-grip-pull-up');
+  const closeGripPulldownBlocked = getExerciseMusculoskeletalProfile('close-grip-lat-pulldown');
+  const underhandPulldownBlocked = getExerciseMusculoskeletalProfile('underhand-lat-pulldown');
+  const pulldownGripModifierBlocked = getExerciseMusculoskeletalProfile('랫 풀 다운 (클로즈 그립)');
+  const straightArmPulldownBlocked = getExerciseMusculoskeletalProfile('straight-arm-pulldown');
+
+  const verticalPullProfilesOk =
+    pullUpById.status === 'supported' &&
+    pullUpBilingual.status === 'supported' &&
+    pullUpById.profile.exerciseId === 'pull_up' &&
+    pullUpBilingual.profile.exerciseId === 'pull_up' &&
+    pullUpById.profile.muscleInvolvements.length === 1 &&
+    pullUpById.profile.muscleInvolvements[0].regionId === 'latissimus-dorsi' &&
+    pullUpById.profile.muscleInvolvements[0].role === 'primary-target' &&
+    latPulldownById.status === 'supported' &&
+    latPulldownBilingual.status === 'supported' &&
+    latPulldownById.profile.exerciseId === 'lat_pulldown' &&
+    latPulldownBilingual.profile.exerciseId === 'lat_pulldown' &&
+    latPulldownById.profile.muscleInvolvements.length === 1 &&
+    latPulldownById.profile.muscleInvolvements[0].regionId === 'latissimus-dorsi' &&
+    latPulldownById.profile.muscleInvolvements[0].role === 'primary-target' &&
+    pullUpById.profile !== latPulldownById.profile &&
+    bandPullUpById.status === 'supported' &&
+    bandPullUpById.profile !== pullUpById.profile &&
+    bandPullUpById.profile !== latPulldownById.profile;
+
+  const verticalPullBoundariesOk =
+    chinUpKorBlocked.status === 'unsupported' &&
+    wideGripPullUpKorBlocked.status === 'unsupported' &&
+    neutralGripPullUpBlocked.status === 'unsupported' &&
+    closeGripPulldownBlocked.status === 'unsupported' &&
+    underhandPulldownBlocked.status === 'unsupported' &&
+    pulldownGripModifierBlocked.status === 'unsupported' &&
+    straightArmPulldownBlocked.status === 'unsupported';
+
+  assert(
+    'LOOKUP-12: Pull-Up and Lat Pulldown resolve to distinct latissimus-dorsi primary-target profiles while preserving Band Pull-Up and blocking grip variations',
+    verticalPullProfilesOk && verticalPullBoundariesOk,
+    `pullUp=${pullUpById.status}/${pullUpBilingual.status}, latPulldown=${latPulldownById.status}/${latPulldownBilingual.status}, bandPullUp=${bandPullUpById.status}, gripBlocked=${verticalPullBoundariesOk}`
   );
 
   const allPassed = results.every((r) => r.passed);

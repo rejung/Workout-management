@@ -690,6 +690,179 @@ export function runMuscleDisplayProductionWiringTestSuite(): {
     );
   }
 
+  // =========================================================================
+  // W11: Chest Fly, Biceps Curl, and Dumbbell Hammer Curl flow through evaluateVNextProduction
+  //      aggregating 1 pec + 2 elbow-flexor entries with zero drift in recommendations/bodyLoad
+  // =========================================================================
+  {
+    const defChestFly = DEFAULT_EXERCISES.find((e) => e.id === 'chest-fly')!;
+    const defBicepsCurl = DEFAULT_EXERCISES.find((e) => e.id === 'biceps-curl')!;
+    const defHammerCurl = DEFAULT_EXERCISES.find((e) => e.id === 'dumbbell-hammer-curl')!;
+
+    const flyAndCurlSessionLog: WorkoutLog = {
+      id: 'log-prod-fly-and-curls',
+      date: '2026-08-19',
+      startTime: '18:00', // 18h ago -> immediate
+      routineName: '가슴·팔 보조 세션',
+      notes: '',
+      exercises: [
+        {
+          exerciseId: defChestFly.id,
+          exerciseName: defChestFly.name,
+          category: defChestFly.category,
+          sets: [{ id: 'fc1', weight: 45, reps: 12, isWarmup: false }],
+        },
+        {
+          exerciseId: defBicepsCurl.id,
+          exerciseName: defBicepsCurl.name,
+          category: defBicepsCurl.category,
+          sets: [{ id: 'fc2', weight: 30, reps: 10, isWarmup: false }],
+        },
+        {
+          exerciseId: defHammerCurl.id,
+          exerciseName: defHammerCurl.name,
+          category: defHammerCurl.category,
+          sets: [{ id: 'fc3', weight: 12, reps: 12, isWarmup: false }],
+        },
+      ],
+    };
+
+    const rawBefore = JSON.stringify(flyAndCurlSessionLog);
+    const prod = evaluateVNextProduction([flyAndCurlSessionLog], evalOptions);
+    const muscle = prod.presentation.muscleDisplayEvidence;
+
+    const baselinePoint: HistoricalEvaluationPoint = Object.freeze({
+      pointId: `prod-eval-${evalOptions.evaluationInstant}`,
+      kind: 'pre-session',
+      evaluationInstant: evalOptions.evaluationInstant,
+      evaluationCalendarDate: evalOptions.calendarDate,
+      evaluationLocalTime: '12:00:00',
+      evaluationTimezone: evalOptions.timezone,
+      hasChronologyUncertainty: false,
+    });
+    const baselineReplay = evaluateSingleHistoricalPoint([flyAndCurlSessionLog], baselinePoint);
+    const baselineBodyLoad = mapBodyLoadFromReplayResult(baselineReplay);
+
+    const ok =
+      JSON.stringify(flyAndCurlSessionLog) === rawBefore &&
+      muscle !== undefined &&
+      muscle.provenanceSummary.interpretableExerciseCount === 3 &&
+      muscle.provenanceSummary.distinctInterpretableLogCount === 1 &&
+      muscle.provenanceSummary.uninterpretedExerciseCount === 0 &&
+      muscle.regionMap['pectoralis-major'].status === '최근 부하' &&
+      muscle.regionMap['pectoralis-major'].evidence.length === 1 &&
+      muscle.regionMap['pectoralis-major'].evidence[0]?.role === 'primary-target' &&
+      muscle.regionMap['pectoralis-major'].evidence[0]?.sourceExerciseId === 'chest-fly' &&
+      muscle.regionMap['pectoralis-major'].evidence[0]?.canonicalExerciseId === 'chest_fly' &&
+      muscle.regionMap['biceps-elbow-flexors'].status === '최근 부하' &&
+      muscle.regionMap['biceps-elbow-flexors'].evidence.length === 2 &&
+      muscle.regionMap['biceps-elbow-flexors'].evidence.every((e) => e.role === 'primary-target') &&
+      muscle.regionMap['biceps-elbow-flexors'].evidence.some(
+        (e) => e.sourceExerciseId === 'biceps-curl' && e.canonicalExerciseId === 'biceps_curl'
+      ) &&
+      muscle.regionMap['biceps-elbow-flexors'].evidence.some(
+        (e) =>
+          e.sourceExerciseId === 'dumbbell-hammer-curl' &&
+          e.canonicalExerciseId === 'dumbbell_hammer_curl'
+      ) &&
+      muscle.regions
+        .filter((r) => r.regionId !== 'pectoralis-major' && r.regionId !== 'biceps-elbow-flexors')
+        .every((r) => r.status === '판단 정보 부족' && r.evidence.length === 0) &&
+      JSON.stringify(prod.decision) === JSON.stringify(baselineReplay.todayDecision) &&
+      JSON.stringify(prod.presentation.bodyLoad) === JSON.stringify(baselineBodyLoad);
+
+    assert(
+      'W11: evaluateVNextProduction maps Chest Fly (1 pec) and Biceps Curl + Hammer Curl (2 elbow flexors) with zero recommendation or bodyLoad drift',
+      ok,
+      `interpretable=${muscle?.provenanceSummary.interpretableExerciseCount}, logs=${muscle?.provenanceSummary.distinctInterpretableLogCount}, pec=${muscle?.regionMap['pectoralis-major'].evidence.length}, elbowFlexors=${muscle?.regionMap['biceps-elbow-flexors'].evidence.length}, mainLift=${prod.presentation.mainLift}`
+    );
+  }
+
+  // =========================================================================
+  // W12: Pull-Up and Lat Pulldown recorded once each aggregate 2 latissimus-dorsi
+  //      records in evaluateVNextProduction with zero recommendation/bodyLoad drift
+  // =========================================================================
+  {
+    const defPullUp = DEFAULT_EXERCISES.find((e) => e.id === 'pull-up')!;
+    const defLatPulldown = DEFAULT_EXERCISES.find((e) => e.id === 'lat-pulldown')!;
+
+    const verticalPullLogs: WorkoutLog[] = [
+      {
+        id: 'log-prod-pull-up',
+        date: '2026-08-19',
+        startTime: '18:00', // 18h ago -> immediate
+        routineName: '등 수직 당기기 1',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defPullUp.id,
+            exerciseName: defPullUp.name,
+            category: defPullUp.category,
+            sets: [{ id: 'vp1', weight: 0, reps: 8, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-prod-lat-pulldown',
+        date: '2026-08-19',
+        startTime: '18:20',
+        routineName: '등 수직 당기기 2',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defLatPulldown.id,
+            exerciseName: defLatPulldown.name,
+            category: defLatPulldown.category,
+            sets: [{ id: 'vp2', weight: 55, reps: 10, isWarmup: false }],
+          },
+        ],
+      },
+    ];
+
+    const rawBefore = JSON.stringify(verticalPullLogs);
+    const prod = evaluateVNextProduction(verticalPullLogs, evalOptions);
+    const muscle = prod.presentation.muscleDisplayEvidence;
+
+    const baselinePoint: HistoricalEvaluationPoint = Object.freeze({
+      pointId: `prod-eval-${evalOptions.evaluationInstant}`,
+      kind: 'pre-session',
+      evaluationInstant: evalOptions.evaluationInstant,
+      evaluationCalendarDate: evalOptions.calendarDate,
+      evaluationLocalTime: '12:00:00',
+      evaluationTimezone: evalOptions.timezone,
+      hasChronologyUncertainty: false,
+    });
+    const baselineReplay = evaluateSingleHistoricalPoint(verticalPullLogs, baselinePoint);
+    const baselineBodyLoad = mapBodyLoadFromReplayResult(baselineReplay);
+
+    const ok =
+      JSON.stringify(verticalPullLogs) === rawBefore &&
+      muscle !== undefined &&
+      muscle.provenanceSummary.interpretableExerciseCount === 2 &&
+      muscle.provenanceSummary.distinctInterpretableLogCount === 2 &&
+      muscle.provenanceSummary.uninterpretedExerciseCount === 0 &&
+      muscle.regionMap['latissimus-dorsi'].status === '최근 부하' &&
+      muscle.regionMap['latissimus-dorsi'].evidence.length === 2 &&
+      muscle.regionMap['latissimus-dorsi'].evidence.every((e) => e.role === 'primary-target') &&
+      muscle.regionMap['latissimus-dorsi'].evidence.some(
+        (e) => e.sourceExerciseId === 'pull-up' && e.canonicalExerciseId === 'pull_up'
+      ) &&
+      muscle.regionMap['latissimus-dorsi'].evidence.some(
+        (e) => e.sourceExerciseId === 'lat-pulldown' && e.canonicalExerciseId === 'lat_pulldown'
+      ) &&
+      muscle.regions
+        .filter((r) => r.regionId !== 'latissimus-dorsi')
+        .every((r) => r.status === '판단 정보 부족' && r.evidence.length === 0) &&
+      JSON.stringify(prod.decision) === JSON.stringify(baselineReplay.todayDecision) &&
+      JSON.stringify(prod.presentation.bodyLoad) === JSON.stringify(baselineBodyLoad);
+
+    assert(
+      'W12: evaluateVNextProduction aggregates 2 latissimus-dorsi records for Pull-Up + Lat Pulldown with zero recommendation or bodyLoad drift',
+      ok,
+      `interpretable=${muscle?.provenanceSummary.interpretableExerciseCount}, logs=${muscle?.provenanceSummary.distinctInterpretableLogCount}, lats=${muscle?.regionMap['latissimus-dorsi'].evidence.length}, mainLift=${prod.presentation.mainLift}`
+    );
+  }
+
   const allPassed = results.every((r) => r.passed);
   return { allPassed, results };
 }

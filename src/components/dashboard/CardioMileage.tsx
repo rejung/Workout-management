@@ -3,24 +3,38 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useId } from 'react';
-import { Compass, ChevronRight, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
+import { useState, useId, useEffect } from 'react';
+import { Compass, ChevronRight, ChevronDown, ChevronUp, Sparkles, CalendarClock } from 'lucide-react';
 import { RecommendationResult } from '../../utils/workoutEngine';
-import { formatNextRecommendationDate } from '../../utils/dateUtils';
+import { formatNextRecommendationDate, getLocalDateString } from '../../utils/dateUtils';
+import {
+  deferredWorkoutPlanRepository,
+  resolveDeferredPlanViewState,
+  executeRecommendedWorkoutStart,
+  DeferredPlanViewState,
+  DeferredWorkoutPlan,
+  StartWorkoutHandler,
+} from '../../storage/deferredWorkoutPlanRepository';
 import { motion, AnimatePresence } from 'motion/react';
 import { BodyLoadMap } from './BodyLoadMap';
 import { MuscleDisplayEvidenceList } from './MuscleDisplayEvidenceList';
 
 interface RecommendedWorkoutCardProps {
   nextRecommendation?: RecommendationResult;
-  onStartWorkout?: (routineId: string) => void;
+  onStartWorkout?: StartWorkoutHandler;
   defaultExpanded?: boolean;
+  currentDate?: string;
+  deferredPlanState?: DeferredPlanViewState;
+  onDeferToTomorrow?: (plan: DeferredWorkoutPlan | null) => void;
 }
 
 export function RecommendedWorkoutCard({ 
   nextRecommendation: propNextRecommendation,
   onStartWorkout,
   defaultExpanded = false,
+  currentDate,
+  deferredPlanState: propDeferredPlanState,
+  onDeferToTomorrow,
 }: RecommendedWorkoutCardProps) {
   const defaultRecommendation: RecommendationResult = {
     mainLift: '휴식',
@@ -32,23 +46,69 @@ export function RecommendedWorkoutCard({
   const recommendation = propNextRecommendation || defaultRecommendation;
   const isRest = recommendation.mainLift === '휴식' || !recommendation.mainLift;
 
+  // App KST calendar date (supports explicit date override for deterministic tests)
+  const [liveDate, setLiveDate] = useState<string>(() => currentDate || getLocalDateString());
+  const todayDate = currentDate || liveDate;
+
+  // Separate user deferred-plan state restored from app storage
+  const [storedPlan, setStoredPlan] = useState<DeferredWorkoutPlan | null>(() =>
+    deferredWorkoutPlanRepository.getRawPlan()
+  );
+
+  useEffect(() => {
+    if (propDeferredPlanState !== undefined) return;
+    const syncFromStorage = () => {
+      if (!currentDate) {
+        setLiveDate(getLocalDateString());
+      }
+      setStoredPlan(deferredWorkoutPlanRepository.getRawPlan());
+    };
+    syncFromStorage();
+
+    if (typeof window === 'undefined') return;
+    window.addEventListener('focus', syncFromStorage);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncFromStorage();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('focus', syncFromStorage);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [currentDate, propDeferredPlanState]);
+
+  const planState: DeferredPlanViewState =
+    propDeferredPlanState !== undefined
+      ? propDeferredPlanState
+      : resolveDeferredPlanViewState(storedPlan, todayDate);
+
+  const isDeferredToday = planState.status === 'deferred-today';
+  const isPlannedToday = planState.status === 'planned-today';
+
   // Accordion state
   const [showReasons, setShowReasons] = useState(defaultExpanded);
 
-  const handleStart = () => {
-    if (isRest) return;
+  const handleDeferToTomorrow = () => {
+    if (isRest || isDeferredToday) return;
+    const nextState = deferredWorkoutPlanRepository.deferRecommendationToTomorrow(
+      recommendation,
+      todayDate
+    );
+    setStoredPlan(nextState.plan);
+    onDeferToTomorrow?.(nextState.plan);
+  };
 
-    if (onStartWorkout) {
-      let routineId = '';
-      if (recommendation.mainLift === '벤치프레스') routineId = 'routine-bench-press';
-      else if (recommendation.mainLift === 'OHP') routineId = 'routine-ohp';
-      else if (recommendation.mainLift === '데드리프트') routineId = 'routine-deadlift';
-      else if (recommendation.mainLift === '스쿼트') routineId = 'routine-squat';
-      else if ((recommendation.mainLift as string) === '바벨로우' || recommendation.mainLift === '바벨 로우') routineId = 'routine-barbell-row';
-      else if (recommendation.mainLift === '러닝' || (recommendation.mainLift as string) === '유산소') routineId = 'routine-cardio';
-      
-      onStartWorkout(routineId);
-    }
+  const handleStart = () => {
+    executeRecommendedWorkoutStart({
+      recommendation,
+      planState,
+      onStartWorkout,
+      onPlanCleared: () => {
+        setStoredPlan(null);
+      },
+    });
   };
 
   // Core execution details (실행 정보)
@@ -239,10 +299,15 @@ export function RecommendedWorkoutCard({
     >
       <div className="space-y-6">
         {/* Top Header Label */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">🏋️ 오늘의 추천</span>
           </div>
+          {isDeferredToday && (
+            <span className="text-[11px] font-bold text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-md shrink-0">
+              내일로 미룸
+            </span>
+          )}
         </div>
 
         {/* ① 오늘 추천 운동 / 휴식 */}
@@ -251,6 +316,45 @@ export function RecommendedWorkoutCard({
             {recommendation.mainLift}
           </span>
         </div>
+
+        {/* 사용자 미루기 계획 표시 (추천 엔진의 예상 다음 세션과 명확히 분리) */}
+        {isDeferredToday && (
+          <div
+            data-plan-status="deferred-today"
+            className="bg-amber-500/10 border border-amber-500/25 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3"
+          >
+            <div className="min-w-0">
+              <span className="text-[10px] font-bold text-amber-300/90 tracking-wider block">
+                사용자 계획
+              </span>
+              <span className="text-xs sm:text-sm font-extrabold text-amber-100 block mt-0.5">
+                내일 계획 · {planState.plan.liftName}
+              </span>
+            </div>
+            <span className="text-[10px] font-semibold text-amber-200/80 shrink-0">
+              내일로 미룸
+            </span>
+          </div>
+        )}
+
+        {isPlannedToday && (
+          <div
+            data-plan-status="planned-today"
+            className="bg-indigo-500/10 border border-indigo-400/30 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3"
+          >
+            <div className="min-w-0">
+              <span className="text-[10px] font-bold text-indigo-300 tracking-wider block">
+                오늘 계획 · 어제 미룬 운동
+              </span>
+              <span className="text-xs sm:text-sm font-extrabold text-slate-100 block mt-0.5">
+                {planState.plan.liftName}
+              </span>
+            </div>
+            <span className="text-[10px] font-semibold text-indigo-200/80 shrink-0">
+              {isRest ? '휴식 권고 중' : '오늘 예정'}
+            </span>
+          </div>
+        )}
 
         {/* Divider */}
         <div className="border-t border-slate-800/40 my-1" />
@@ -303,14 +407,29 @@ export function RecommendedWorkoutCard({
         {renderReasonsAccordion()}
       </div>
 
-      {/* 6. CTA Button (Aligned to bottom right for Train state only) */}
+      {/* 6. CTA Buttons (Postpone secondary button immediately left of Start Workout for Train state only) */}
       {!isRest && (
-        <div className="mt-6 flex justify-end">
-          <motion.button 
+        <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={handleDeferToTomorrow}
+            disabled={isDeferredToday}
+            aria-pressed={isDeferredToday}
+            className={
+              isDeferredToday
+                ? 'flex items-center gap-1.5 text-xs font-bold px-3.5 py-2.5 rounded-xl bg-amber-500/10 text-amber-300 border border-amber-500/30 cursor-default'
+                : 'flex items-center gap-1.5 text-xs font-bold px-3.5 py-2.5 rounded-xl transition-all cursor-pointer bg-slate-800/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 hover:border-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400'
+            }
+          >
+            <CalendarClock className="w-3.5 h-3.5 shrink-0" />
+            <span>{isDeferredToday ? '내일로 미룸' : '내일로 미루기'}</span>
+          </button>
+          <motion.button
+            type="button"
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             onClick={handleStart}
-            className="flex items-center gap-1.5 text-xs font-bold px-4 py-2.5 rounded-xl transition-all cursor-pointer bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/15 hover:shadow-indigo-600/25"
+            className="flex items-center gap-1.5 text-xs font-bold px-4 py-2.5 rounded-xl transition-all cursor-pointer bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/15 hover:shadow-indigo-600/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
           >
             <span>운동 시작</span>
             <ChevronRight className="w-3.5 h-3.5 font-bold" />

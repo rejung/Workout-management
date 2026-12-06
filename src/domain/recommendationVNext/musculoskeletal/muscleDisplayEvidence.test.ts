@@ -547,8 +547,8 @@ export function runMuscleDisplayEvidenceTestSuite(): {
           sourceLogId: 'log-unsup-1',
           date: '2026-08-19',
           startTime: '18:00',
-          exerciseId: defBicepsCurl.id,
-          exerciseName: defBicepsCurl.name,
+          exerciseId: defCableFly.id,
+          exerciseName: defCableFly.name,
         },
         {
           sourceLogId: 'log-unsup-2',
@@ -1355,34 +1355,34 @@ export function runMuscleDisplayEvidenceTestSuite(): {
           },
         ],
       },
-      // 2. Standard Pull-Up -> unsupported
+      // 2. Chin-Up (grip variant) -> unsupported
       {
-        id: 'log-reject-pull-up',
+        id: 'log-reject-chin-up',
         date: '2026-08-19',
         startTime: '18:00',
         routineName: '등',
         notes: '',
         exercises: [
           {
-            exerciseId: defPullUp.id,
-            exerciseName: defPullUp.name,
-            category: defPullUp.category,
+            exerciseId: 'chin-up',
+            exerciseName: '친업',
+            category: 'Back',
             sets: [{ id: 'pu1', weight: 0, reps: 8, isWarmup: false }],
           },
         ],
       },
-      // 3. Lat Pulldown -> unsupported
+      // 3. Close-Grip Lat Pulldown (grip variant) -> unsupported
       {
-        id: 'log-reject-lat-pulldown',
+        id: 'log-reject-close-grip-pulldown',
         date: '2026-08-19',
         startTime: '18:00',
         routineName: '등',
         notes: '',
         exercises: [
           {
-            exerciseId: defLatPulldown.id,
-            exerciseName: defLatPulldown.name,
-            category: defLatPulldown.category,
+            exerciseId: 'close-grip-lat-pulldown',
+            exerciseName: '클로즈 그립 랫 풀 다운',
+            category: 'Back',
             sets: [{ id: 'lp1', weight: 50, reps: 10, isWarmup: false }],
           },
         ],
@@ -1464,15 +1464,15 @@ export function runMuscleDisplayEvidenceTestSuite(): {
       rejectOut.provenanceSummary.uninterpretedExerciseCount === 7 &&
       rejectOut.regions.every((r) => r.status === '판단 정보 부족' && r.evidence.length === 0) &&
       byLog.get('log-reject-band-dips') === 'unsupported' &&
-      byLog.get('log-reject-pull-up') === 'unsupported' &&
-      byLog.get('log-reject-lat-pulldown') === 'unsupported' &&
+      byLog.get('log-reject-chin-up') === 'unsupported' &&
+      byLog.get('log-reject-close-grip-pulldown') === 'unsupported' &&
       byLog.get('log-reject-conflict-dips-id-pullup-name') === 'id-name-conflict' &&
       byLog.get('log-reject-conflict-band-id-pullup-name') === 'id-name-conflict' &&
       byLog.get('log-reject-conflict-custom-id-band-pullup-name') === 'id-name-conflict' &&
       byLog.get('log-reject-conflict-band-pullup-modifier') === 'id-name-conflict';
 
     assert(
-      'T14: Band Pull-Up links lats (primary-target) & biceps-elbow-flexors (synergist) with interpretableCount=1 and original ID preserved; band-dips, pull-up, lat-pulldown, and ID/name conflicts are rejected',
+      'T14: Band Pull-Up links lats (primary-target) & biceps-elbow-flexors (synergist) with interpretableCount=1 and original ID preserved; band-dips, grip variants, and ID/name conflicts are rejected',
       positiveOk && rejectionsOk,
       `lats=${lats.status}(${lats.evidence[0]?.role}), biceps=${biceps.status}(${biceps.evidence[0]?.role}), interpretable=${bandPullUpOut.provenanceSummary.interpretableExerciseCount}, rejected=${rejectOut.provenanceSummary.uninterpretedExerciseCount}`
     );
@@ -2045,6 +2045,491 @@ export function runMuscleDisplayEvidenceTestSuite(): {
       'T16: Leg Extension, Leg Curl, and Triceps Pushdown map 1 record each to their exact primary-target muscle while rejecting variations & ID/name conflicts',
       legExtOk && legCurlOk && pushdownOk && rejectionsOk,
       `legExtOk=${legExtOk}, legCurlOk=${legCurlOk}, pushdownOk=${pushdownOk}, rejected=${rejectOut.provenanceSummary.uninterpretedExerciseCount}`
+    );
+  }
+
+  // =========================================================================
+  // T17: Chest Fly (1 pec) + Biceps Curl & Dumbbell Hammer Curl (2 elbow flexors
+  //      via separate profiles), while cable-fly, variations & ID/name conflicts stay blocked
+  // =========================================================================
+  {
+    const defChestFly = DEFAULT_EXERCISES.find((e) => e.id === 'chest-fly')!;
+    const defHammerCurl = DEFAULT_EXERCISES.find((e) => e.id === 'dumbbell-hammer-curl')!;
+
+    // 1. One record each across chest-fly, biceps-curl, and dumbbell-hammer-curl
+    const threeLogs: WorkoutLog[] = [
+      {
+        id: 'log-chest-fly-1',
+        date: '2026-08-19',
+        startTime: '18:00', // 18h ago -> immediate
+        routineName: '가슴',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defChestFly.id, // 'chest-fly'
+            exerciseName: defChestFly.name, // '펙덱 플라이 (Chest Fly)'
+            category: defChestFly.category,
+            sets: [{ id: 'cf1', weight: 45, reps: 12, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-biceps-curl-1',
+        date: '2026-08-19',
+        startTime: '18:15',
+        routineName: '팔',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defBicepsCurl.id, // 'biceps-curl'
+            exerciseName: defBicepsCurl.name, // '바벨 컬 (Biceps Curl)'
+            category: defBicepsCurl.category,
+            sets: [{ id: 'bc1', weight: 30, reps: 10, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-hammer-curl-1',
+        date: '2026-08-19',
+        startTime: '18:30',
+        routineName: '팔',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defHammerCurl.id, // 'dumbbell-hammer-curl'
+            exerciseName: defHammerCurl.name, // '해머 컬 (Hammer Curl)'
+            category: defHammerCurl.category,
+            sets: [{ id: 'hc1', weight: 12, reps: 12, isWarmup: false }],
+          },
+        ],
+      },
+    ];
+
+    const combinedOut = deriveMuscleDisplayEvidence(
+      extractMuscleDisplaySourceExercisesFromLogs(threeLogs),
+      fixedEvalContext
+    );
+    const pec = combinedOut.regionMap['pectoralis-major'];
+    const elbowFlexors = combinedOut.regionMap['biceps-elbow-flexors'];
+
+    const pecOk =
+      pec.status === '최근 부하' &&
+      pec.evidence.length === 1 &&
+      pec.evidence[0].role === 'primary-target' &&
+      pec.evidence[0].sourceExerciseId === 'chest-fly' &&
+      pec.evidence[0].sourceExerciseName === '펙덱 플라이 (Chest Fly)' &&
+      pec.evidence[0].canonicalExerciseId === 'chest_fly';
+
+    const elbowFlexorsOk =
+      elbowFlexors.status === '최근 부하' &&
+      elbowFlexors.evidence.length === 2 &&
+      elbowFlexors.evidence.every((ev) => ev.role === 'primary-target') &&
+      elbowFlexors.evidence.some(
+        (ev) =>
+          ev.sourceExerciseId === 'biceps-curl' &&
+          ev.sourceExerciseName === '바벨 컬 (Biceps Curl)' &&
+          ev.canonicalExerciseId === 'biceps_curl'
+      ) &&
+      elbowFlexors.evidence.some(
+        (ev) =>
+          ev.sourceExerciseId === 'dumbbell-hammer-curl' &&
+          ev.sourceExerciseName === '해머 컬 (Hammer Curl)' &&
+          ev.canonicalExerciseId === 'dumbbell_hammer_curl'
+      );
+
+    const othersInsufficientOk =
+      combinedOut.provenanceSummary.interpretableExerciseCount === 3 &&
+      combinedOut.provenanceSummary.distinctInterpretableLogCount === 3 &&
+      combinedOut.provenanceSummary.uninterpretedExerciseCount === 0 &&
+      combinedOut.regions
+        .filter((r) => r.regionId !== 'pectoralis-major' && r.regionId !== 'biceps-elbow-flexors')
+        .every((r) => r.status === '판단 정보 부족' && r.evidence.length === 0);
+
+    // 2. Reject cable-fly, curl/fly variations, and ID/name conflicts (including cross-conflict between biceps-curl & hammer-curl)
+    const rejectLogs: WorkoutLog[] = [
+      {
+        id: 'log-reject-cable-fly-17',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '가슴',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defCableFly.id,
+            exerciseName: defCableFly.name,
+            category: defCableFly.category,
+            sets: [{ id: 'rc1', weight: 15, reps: 15, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-conflict-chest-fly-id-cable-name',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defChestFly.id,
+            exerciseName: defCableFly.name,
+            category: 'Chest',
+            sets: [{ id: 'rc2', weight: 15, reps: 15, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-conflict-cable-id-chest-fly-name',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defCableFly.id,
+            exerciseName: defChestFly.name,
+            category: 'Chest',
+            sets: [{ id: 'rc3', weight: 45, reps: 12, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-conflict-biceps-id-hammer-name',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defBicepsCurl.id,
+            exerciseName: defHammerCurl.name,
+            category: 'Arms',
+            sets: [{ id: 'rc4', weight: 12, reps: 12, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-conflict-hammer-id-biceps-name',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defHammerCurl.id,
+            exerciseName: defBicepsCurl.name,
+            category: 'Arms',
+            sets: [{ id: 'rc5', weight: 30, reps: 10, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-conflict-custom-curl-id',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: 'custom-biceps-curl',
+            exerciseName: defBicepsCurl.name,
+            category: 'Arms',
+            sets: [{ id: 'rc6', weight: 30, reps: 10, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-conflict-hammer-id-cable-modifier',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defHammerCurl.id,
+            exerciseName: '해머 컬 (케이블)',
+            category: 'Arms',
+            sets: [{ id: 'rc7', weight: 15, reps: 12, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-seated-hammer-curl',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '팔',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: 'seated-hammer-curl',
+            exerciseName: '시티드 해머 컬',
+            category: 'Arms',
+            sets: [{ id: 'rc8', weight: 12, reps: 12, isWarmup: false }],
+          },
+        ],
+      },
+    ];
+
+    const rejectOut = deriveMuscleDisplayEvidence(
+      extractMuscleDisplaySourceExercisesFromLogs(rejectLogs),
+      fixedEvalContext
+    );
+    const byLog = new Map(rejectOut.uninterpretedExercises.map((u) => [u.sourceLogId, u.category]));
+
+    const rejectionsOk =
+      rejectOut.provenanceSummary.interpretableExerciseCount === 0 &&
+      rejectOut.provenanceSummary.uninterpretedExerciseCount === 8 &&
+      rejectOut.regions.every((r) => r.status === '판단 정보 부족' && r.evidence.length === 0) &&
+      byLog.get('log-reject-cable-fly-17') === 'unsupported' &&
+      byLog.get('log-reject-conflict-chest-fly-id-cable-name') === 'id-name-conflict' &&
+      byLog.get('log-reject-conflict-cable-id-chest-fly-name') === 'id-name-conflict' &&
+      byLog.get('log-reject-conflict-biceps-id-hammer-name') === 'id-name-conflict' &&
+      byLog.get('log-reject-conflict-hammer-id-biceps-name') === 'id-name-conflict' &&
+      byLog.get('log-reject-conflict-custom-curl-id') === 'id-name-conflict' &&
+      byLog.get('log-reject-conflict-hammer-id-cable-modifier') === 'id-name-conflict' &&
+      byLog.get('log-reject-seated-hammer-curl') === 'unconfirmed-variation';
+
+    assert(
+      'T17: Chest Fly maps 1 pec record and Biceps Curl + Hammer Curl aggregate 2 distinct elbow-flexor records while cable-fly, variations & ID/name conflicts are rejected',
+      pecOk && elbowFlexorsOk && othersInsufficientOk && rejectionsOk,
+      `pecCount=${pec.evidence.length}, elbowFlexorCount=${elbowFlexors.evidence.length}, interpretable=${combinedOut.provenanceSummary.interpretableExerciseCount}, rejected=${rejectOut.provenanceSummary.uninterpretedExerciseCount}`
+    );
+  }
+
+  // =========================================================================
+  // T18: Pull-Up and Lat Pulldown aggregate 2 latissimus-dorsi primary-target
+  //      records via distinct profiles without leaking synergists/stabilizers,
+  //      while preserving Band Pull-Up and rejecting grip variations & ID/name conflicts
+  // =========================================================================
+  {
+    const defPullUp = DEFAULT_EXERCISES.find((e) => e.id === 'pull-up')!;
+    const defLatPulldown = DEFAULT_EXERCISES.find((e) => e.id === 'lat-pulldown')!;
+    const defBandPullUp = DEFAULT_EXERCISES.find((e) => e.id === 'band-pull-up')!;
+
+    const twoLogs: WorkoutLog[] = [
+      {
+        id: 'log-pull-up-1',
+        date: '2026-08-19',
+        startTime: '18:00', // 18h ago -> immediate
+        routineName: '등',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defPullUp.id, // 'pull-up'
+            exerciseName: defPullUp.name, // '풀업 (Pull-Up)'
+            category: defPullUp.category,
+            sets: [{ id: 'pu1', weight: 0, reps: 8, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-lat-pulldown-1',
+        date: '2026-08-19',
+        startTime: '18:20',
+        routineName: '등',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defLatPulldown.id, // 'lat-pulldown'
+            exerciseName: defLatPulldown.name, // '랫 풀 다운 (Lat Pulldown)'
+            category: defLatPulldown.category,
+            sets: [{ id: 'lp1', weight: 55, reps: 10, isWarmup: false }],
+          },
+        ],
+      },
+    ];
+
+    const combinedOut = deriveMuscleDisplayEvidence(
+      extractMuscleDisplaySourceExercisesFromLogs(twoLogs),
+      fixedEvalContext
+    );
+    const lats = combinedOut.regionMap['latissimus-dorsi'];
+
+    const latsOk =
+      lats.status === '최근 부하' &&
+      lats.evidence.length === 2 &&
+      lats.evidence.every((ev) => ev.role === 'primary-target') &&
+      lats.evidence.some(
+        (ev) =>
+          ev.sourceExerciseId === 'pull-up' &&
+          ev.sourceExerciseName === '풀업 (Pull-Up)' &&
+          ev.canonicalExerciseId === 'pull_up'
+      ) &&
+      lats.evidence.some(
+        (ev) =>
+          ev.sourceExerciseId === 'lat-pulldown' &&
+          ev.sourceExerciseName === '랫 풀 다운 (Lat Pulldown)' &&
+          ev.canonicalExerciseId === 'lat_pulldown'
+      ) &&
+      combinedOut.provenanceSummary.interpretableExerciseCount === 2 &&
+      combinedOut.provenanceSummary.distinctInterpretableLogCount === 2 &&
+      combinedOut.provenanceSummary.uninterpretedExerciseCount === 0 &&
+      combinedOut.regions
+        .filter((r) => r.regionId !== 'latissimus-dorsi')
+        .every((r) => r.status === '판단 정보 부족' && r.evidence.length === 0);
+
+    // Reject grip variations & cross-ID/name conflicts
+    const rejectLogs: WorkoutLog[] = [
+      {
+        id: 'log-reject-wide-pullup-18',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '등',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: 'wide-grip-pull-up',
+            exerciseName: '와이드 그립 풀업',
+            category: 'Back',
+            sets: [{ id: 'r1', weight: 0, reps: 8, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-underhand-pulldown-18',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '등',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: 'underhand-lat-pulldown',
+            exerciseName: '언더그립 랫 풀 다운',
+            category: 'Back',
+            sets: [{ id: 'r2', weight: 50, reps: 10, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-conflict-pullup-id-wide-name',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defPullUp.id,
+            exerciseName: '풀업 (와이드 그립)',
+            category: 'Back',
+            sets: [{ id: 'r3', weight: 0, reps: 8, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-conflict-pulldown-id-close-name',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defLatPulldown.id,
+            exerciseName: '랫 풀 다운 (클로즈 그립)',
+            category: 'Back',
+            sets: [{ id: 'r4', weight: 50, reps: 10, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-conflict-pullup-id-pulldown-name',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defPullUp.id,
+            exerciseName: defLatPulldown.name,
+            category: 'Back',
+            sets: [{ id: 'r5', weight: 50, reps: 10, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-conflict-pulldown-id-pullup-name',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defLatPulldown.id,
+            exerciseName: defPullUp.name,
+            category: 'Back',
+            sets: [{ id: 'r6', weight: 0, reps: 8, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-conflict-pullup-id-band-name',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defPullUp.id,
+            exerciseName: defBandPullUp.name,
+            category: 'Back',
+            sets: [{ id: 'r7', weight: 0, reps: 8, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-conflict-band-id-pulldown-name',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: defBandPullUp.id,
+            exerciseName: defLatPulldown.name,
+            category: 'Back',
+            sets: [{ id: 'r8', weight: 50, reps: 10, isWarmup: false }],
+          },
+        ],
+      },
+      {
+        id: 'log-reject-conflict-custom-pulldown-id',
+        date: '2026-08-19',
+        startTime: '18:00',
+        routineName: '충돌',
+        notes: '',
+        exercises: [
+          {
+            exerciseId: 'custom-lat-pulldown',
+            exerciseName: defLatPulldown.name,
+            category: 'Back',
+            sets: [{ id: 'r9', weight: 50, reps: 10, isWarmup: false }],
+          },
+        ],
+      },
+    ];
+
+    const rejectOut = deriveMuscleDisplayEvidence(
+      extractMuscleDisplaySourceExercisesFromLogs(rejectLogs),
+      fixedEvalContext
+    );
+    const byLog = new Map(rejectOut.uninterpretedExercises.map((u) => [u.sourceLogId, u.category]));
+
+    const rejectionsOk =
+      rejectOut.provenanceSummary.interpretableExerciseCount === 0 &&
+      rejectOut.provenanceSummary.uninterpretedExerciseCount === 9 &&
+      rejectOut.regions.every((r) => r.status === '판단 정보 부족' && r.evidence.length === 0) &&
+      byLog.get('log-reject-wide-pullup-18') === 'unsupported' &&
+      byLog.get('log-reject-underhand-pulldown-18') === 'unsupported' &&
+      byLog.get('log-reject-conflict-pullup-id-wide-name') === 'id-name-conflict' &&
+      byLog.get('log-reject-conflict-pulldown-id-close-name') === 'id-name-conflict' &&
+      byLog.get('log-reject-conflict-pullup-id-pulldown-name') === 'id-name-conflict' &&
+      byLog.get('log-reject-conflict-pulldown-id-pullup-name') === 'id-name-conflict' &&
+      byLog.get('log-reject-conflict-pullup-id-band-name') === 'id-name-conflict' &&
+      byLog.get('log-reject-conflict-band-id-pulldown-name') === 'id-name-conflict' &&
+      byLog.get('log-reject-conflict-custom-pulldown-id') === 'id-name-conflict';
+
+    assert(
+      'T18: Pull-Up and Lat Pulldown aggregate 2 latissimus-dorsi primary-target records while grip variations & ID/name conflicts are rejected',
+      latsOk && rejectionsOk,
+      `latsCount=${lats.evidence.length}, interpretable=${combinedOut.provenanceSummary.interpretableExerciseCount}, rejected=${rejectOut.provenanceSummary.uninterpretedExerciseCount}`
     );
   }
 

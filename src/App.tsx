@@ -16,6 +16,7 @@ import RoutineManager from './components/RoutineManager';
 import SettingsView from './components/settings/SettingsView';
 import WorkoutHistory from './components/WorkoutHistory';
 import { goalRepository } from './storage/goalRepository';
+import { deferredWorkoutPlanRepository } from './storage/deferredWorkoutPlanRepository';
 import { 
   BarChart4, 
   Plus, 
@@ -66,6 +67,7 @@ export default function App() {
     workoutRepository.initialize();
     weightRepository.initialize();
     goalRepository.initializeGoalSettings();
+    deferredWorkoutPlanRepository.pruneExpired();
 
     const initialExercises = workoutRepository.getExercises();
     const initialRoutines = workoutRepository.getRoutines();
@@ -212,6 +214,7 @@ export default function App() {
   const handleClearAllData = () => {
     workoutRepository.clearAll();
     weightRepository.clearAll();
+    deferredWorkoutPlanRepository.clearPlan();
     setLogs([]);
     setRoutines([]);
     setExercises([]);
@@ -339,6 +342,7 @@ export default function App() {
                     setUseDetailedForm(false);
                     setEditingLog(null);
                     setActiveTab('log');
+                    return true;
                   }}
                   onEditGoalClick={() => {
                     setSettingsSubTab('goals');

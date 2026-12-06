@@ -612,6 +612,171 @@ export const CANONICAL_EXERCISE_MUSCULOSKELETAL_PROFILES: Readonly<
     interpretationNotes:
       '기본 운동 사전의 트라이셉스 푸쉬다운 전용 근육 관여 프로필로, 삼두근(주된 대상)만 연결함. 추천 후보·준비도·가중치 계산에 사용되지 않음.',
   }),
+
+  // -----------------------------------------------------------------------
+  // Chest Fly (펙덱 플라이)
+  // -----------------------------------------------------------------------
+  chest_fly: Object.freeze({
+    exerciseId: 'chest_fly',
+    canonicalName: '펙덱 플라이',
+    movementPlane: '머신 수평 내전 (Machine Horizontal Adduction Isolation)',
+    muscleInvolvements: Object.freeze([
+      Object.freeze({
+        regionId: 'pectoralis-major',
+        role: 'primary-target',
+        functionalRoleDescription: '머신 등받이 지지 상태에서 상완골 수평 내전을 주도하는 대흉근 주동',
+      }),
+    ]),
+    torsoSupportDemand: Object.freeze({
+      demandLevel: 'minimal-external-support',
+      description:
+        '등받이가 있는 좌식 머신 단관절 동작으로, 체간이 패드에 지지되어 척추 축성 부하나 별도 몸통 버팀 요구를 수반하지 않음.',
+      erectorSpinaeContext:
+        '척추기립근을 관여 근육으로 연결하지 않으며, 전신 축성 피로와 명확히 구별됨.',
+    }),
+    externalSupportOrVariation: Object.freeze({
+      supportType: 'machine-guided',
+      isChestSupported: false,
+      isReferenceBaselineProfile: true,
+      isVariationExplicitlyVerified: true,
+      variationDistinctionNotes:
+        '기본 운동 사전의 펙덱 플라이(chest-fly) 전용 프로필. 케이블 플라이(cable-fly)나 덤벨 플라이와 임의로 통합하지 않음.',
+    }),
+    interpretationNotes:
+      '기본 운동 사전의 펙덱 플라이 전용 근육 관여 프로필로, 대흉근(주된 대상)만 연결함. 추천 후보·준비도·가중치 계산에 사용되지 않음.',
+  }),
+
+  // -----------------------------------------------------------------------
+  // Biceps Curl (바벨 컬)
+  // -----------------------------------------------------------------------
+  biceps_curl: Object.freeze({
+    exerciseId: 'biceps_curl',
+    canonicalName: '바벨 컬',
+    movementPlane: '주관절 굴곡 (Barbell Elbow Flexion Isolation)',
+    muscleInvolvements: Object.freeze([
+      Object.freeze({
+        regionId: 'biceps-elbow-flexors',
+        role: 'primary-target',
+        functionalRoleDescription: '바벨 주관절 굴곡을 주도하는 이두·팔꿈치 굽힘근 주동',
+      }),
+    ]),
+    torsoSupportDemand: Object.freeze({
+      demandLevel: 'minimal-external-support',
+      description:
+        '단관절 주관절 굴곡 동작으로, 반동 억제를 위한 직립 자세 정렬 외의 척추 축성 하중이나 몸통 지지 부하를 연결하지 않음.',
+      erectorSpinaeContext:
+        '척추기립근을 관여 근육으로 연결하지 않으며, 전신 축성 피로와 명확히 구별됨.',
+    }),
+    externalSupportOrVariation: Object.freeze({
+      supportType: 'unsupported-free-weight',
+      isChestSupported: false,
+      isReferenceBaselineProfile: true,
+      isVariationExplicitlyVerified: true,
+      variationDistinctionNotes:
+        '기본 운동 사전의 바벨 컬(biceps-curl) 전용 프로필. 해머 컬(dumbbell-hammer-curl)과 같은 팔꿈치 굽힘근 구획에 집계되나 별도 프로필로 구분하며, 케이블·프리처 컬 등으로 확장하지 않음.',
+    }),
+    interpretationNotes:
+      '기본 운동 사전의 바벨 컬 전용 근육 관여 프로필로, 이두·팔꿈치 굽힘근(주된 대상)만 연결함. 추천 후보·준비도·가중치 계산에 사용되지 않음.',
+  }),
+
+  // -----------------------------------------------------------------------
+  // Dumbbell Hammer Curl (해머 컬)
+  // -----------------------------------------------------------------------
+  dumbbell_hammer_curl: Object.freeze({
+    exerciseId: 'dumbbell_hammer_curl',
+    canonicalName: '해머 컬',
+    movementPlane: '중립 그립 주관절 굴곡 (Neutral-Grip Elbow Flexion Isolation)',
+    muscleInvolvements: Object.freeze([
+      Object.freeze({
+        regionId: 'biceps-elbow-flexors',
+        role: 'primary-target',
+        functionalRoleDescription: '중립 그립 주관절 굴곡을 주도하는 팔꿈치 굽힘근 주동',
+      }),
+    ]),
+    torsoSupportDemand: Object.freeze({
+      demandLevel: 'minimal-external-support',
+      description:
+        '덤벨 단관절 주관절 굴곡 동작으로, 직립 자세 정렬 외의 척추 축성 하중이나 몸통 지지 부하를 연결하지 않음.',
+      erectorSpinaeContext:
+        '척추기립근을 관여 근육으로 연결하지 않으며, 전신 축성 피로와 명확히 구별됨.',
+    }),
+    externalSupportOrVariation: Object.freeze({
+      supportType: 'unsupported-free-weight',
+      isChestSupported: false,
+      isReferenceBaselineProfile: true,
+      isVariationExplicitlyVerified: true,
+      variationDistinctionNotes:
+        '기본 운동 사전의 해머 컬(dumbbell-hammer-curl) 전용 프로필. 바벨 컬(biceps-curl)과 별도 프로필로 구분하며, 케이블 해머 컬 등 타 변형으로 확장하지 않음.',
+    }),
+    interpretationNotes:
+      '기본 운동 사전의 해머 컬 전용 근육 관여 프로필로, 이두·팔꿈치 굽힘근(주된 대상)만 연결함. 추천 후보·준비도·가중치 계산에 사용되지 않음.',
+  }),
+
+  // -----------------------------------------------------------------------
+  // Pull-Up (풀업)
+  // -----------------------------------------------------------------------
+  pull_up: Object.freeze({
+    exerciseId: 'pull_up',
+    canonicalName: '풀업',
+    movementPlane: '수직 당기기 (Vertical Pulling)',
+    muscleInvolvements: Object.freeze([
+      Object.freeze({
+        regionId: 'latissimus-dorsi',
+        role: 'primary-target',
+        functionalRoleDescription: '상완골 내전 및 신전을 주도하는 수직 당기기 광배근 주동',
+      }),
+    ]),
+    torsoSupportDemand: Object.freeze({
+      demandLevel: 'minimal-external-support',
+      description:
+        '철봉에 매달려 수행하는 수직 당기기 동작으로, 본 프로필에서는 척추 축성 압축 부하나 별도 몸통 지지 역할을 연결하지 않음.',
+      erectorSpinaeContext:
+        '척추기립근을 관여 근육으로 연결하지 않으며, 전신 축성 피로와 명확히 구별됨.',
+    }),
+    externalSupportOrVariation: Object.freeze({
+      supportType: 'unknown',
+      isChestSupported: false,
+      isReferenceBaselineProfile: true,
+      isVariationExplicitlyVerified: true,
+      variationDistinctionNotes:
+        '기본 운동 사전의 풀업(pull-up) 전용 프로필. 밴드 풀업(band-pull-up), 랫 풀 다운(lat-pulldown), 친업 및 그립 변형과 별도 구분되며 임의로 통합하지 않음.',
+    }),
+    interpretationNotes:
+      '기본 운동 사전의 풀업 전용 근육 관여 프로필로, 광배근(주된 대상)만 연결함. 추천 후보·준비도·가중치 계산에 사용되지 않음.',
+  }),
+
+  // -----------------------------------------------------------------------
+  // Lat Pulldown (랫 풀 다운)
+  // -----------------------------------------------------------------------
+  lat_pulldown: Object.freeze({
+    exerciseId: 'lat_pulldown',
+    canonicalName: '랫 풀 다운',
+    movementPlane: '좌식 케이블 수직 당기기 (Seated Cable Vertical Pulling)',
+    muscleInvolvements: Object.freeze([
+      Object.freeze({
+        regionId: 'latissimus-dorsi',
+        role: 'primary-target',
+        functionalRoleDescription: '좌식 케이블 수직 견인에서 상완골 내전·신전을 주도하는 광배근 주동',
+      }),
+    ]),
+    torsoSupportDemand: Object.freeze({
+      demandLevel: 'minimal-external-support',
+      description:
+        '시트와 대퇴 패드에 지지된 좌식 케이블 수직 당기기 동작으로, 척추 축성 부하나 별도 몸통 지지 역할을 연결하지 않음.',
+      erectorSpinaeContext:
+        '척추기립근을 관여 근육으로 연결하지 않으며, 전신 축성 피로와 명확히 구별됨.',
+    }),
+    externalSupportOrVariation: Object.freeze({
+      supportType: 'machine-guided',
+      isChestSupported: false,
+      isReferenceBaselineProfile: true,
+      isVariationExplicitlyVerified: true,
+      variationDistinctionNotes:
+        '기본 운동 사전의 랫 풀 다운(lat-pulldown) 전용 프로필. 풀업, 밴드 풀업 및 그립 변형 별칭으로 확장하지 않음.',
+    }),
+    interpretationNotes:
+      '기본 운동 사전의 랫 풀 다운 전용 근육 관여 프로필로, 광배근(주된 대상)만 연결함. 추천 후보·준비도·가중치 계산에 사용되지 않음.',
+  }),
 });
 
 // =========================================================================
@@ -848,6 +1013,37 @@ const ALIAS_TO_CANONICAL_ID: Readonly<Record<string, string>> = Object.freeze({
   tricepspushdown: 'triceps_pushdown',
   트라이셉스_푸쉬다운: 'triceps_pushdown',
   트라이셉스푸쉬다운: 'triceps_pushdown',
+
+  // Chest Fly (strictly scoped to dictionary chest-fly / 펙덱 플라이 (Chest Fly) only)
+  chest_fly: 'chest_fly',
+  chestfly: 'chest_fly',
+  펙덱_플라이: 'chest_fly',
+  펙덱플라이: 'chest_fly',
+
+  // Biceps Curl (strictly scoped to dictionary biceps-curl / 바벨 컬 (Biceps Curl) only)
+  biceps_curl: 'biceps_curl',
+  bicepscurl: 'biceps_curl',
+  바벨_컬: 'biceps_curl',
+  바벨컬: 'biceps_curl',
+
+  // Dumbbell Hammer Curl (strictly scoped to dictionary dumbbell-hammer-curl / 해머 컬 (Hammer Curl) only)
+  dumbbell_hammer_curl: 'dumbbell_hammer_curl',
+  dumbbellhammercurl: 'dumbbell_hammer_curl',
+  hammer_curl: 'dumbbell_hammer_curl',
+  hammercurl: 'dumbbell_hammer_curl',
+  해머_컬: 'dumbbell_hammer_curl',
+  해머컬: 'dumbbell_hammer_curl',
+
+  // Pull-Up (strictly scoped to dictionary pull-up / 풀업 (Pull-Up) only)
+  pull_up: 'pull_up',
+  pullup: 'pull_up',
+  풀업: 'pull_up',
+
+  // Lat Pulldown (strictly scoped to dictionary lat-pulldown / 랫 풀 다운 (Lat Pulldown) only)
+  lat_pulldown: 'lat_pulldown',
+  latpulldown: 'lat_pulldown',
+  랫_풀_다운: 'lat_pulldown',
+  랫풀다운: 'lat_pulldown',
 });
 
 // =========================================================================
@@ -955,6 +1151,6 @@ export function getExerciseMusculoskeletalProfile(
   return Object.freeze({
     status: 'unsupported',
     queriedKey: rawKey,
-    reason: `운동 '${rawKey}'은(는) 근골격계 관계표 지원 대상 종목(벤치프레스, OHP, 스쿼트, 데드리프트, 바벨 로우, 러닝, 밴드 풀업, 사이드 레터럴 레이즈, 시티드 케이블 로우, 카프 레이즈, 레그 익스텐션, 레그 컬, 트라이셉스 푸쉬다운)에 포함되지 않은 미지원 운동입니다. 부담 제로(부하 없음)로 해석할 수 없습니다.`,
+    reason: `운동 '${rawKey}'은(는) 근골격계 관계표 지원 대상 종목(벤치프레스, OHP, 스쿼트, 데드리프트, 바벨 로우, 러닝, 밴드 풀업, 사이드 레터럴 레이즈, 시티드 케이블 로우, 카프 레이즈, 레그 익스텐션, 레그 컬, 트라이셉스 푸쉬다운, 펙덱 플라이, 바벨 컬, 해머 컬, 풀업, 랫 풀 다운)에 포함되지 않은 미지원 운동입니다. 부담 제로(부하 없음)로 해석할 수 없습니다.`,
   });
 }
